@@ -1,0 +1,26 @@
+[package]
+name = "ratoflix"
+version = "3.1.0"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls"] }
+tungstenite = { version = "0.30", features = ["native-tls"] }
+keyring = { version = "3", features = ["windows-native"] }
+ureq = { version = "3", default-features = false, features = ["json", "gzip", "native-tls-no-default"] }
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

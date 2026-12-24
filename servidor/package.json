@@ -1,0 +1,15 @@
+{
+  "name": "ratoflix-servidor",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "start": "node servidor.js",
+    "teste": "node teste.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  }
+}

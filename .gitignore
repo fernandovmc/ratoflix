@@ -1,0 +1,16 @@
+# Particular: nunca publicar
+/codigos-de-convite.txt
+/dados/
+/backups/
+/prints/
+*.key
+*.key.pub
+.env*
+
+# Gerado
+/target/
+/gen/
+node_modules/
+*.exe
+*.db*
+/icons/ratoflix-amarelo.ico

@@ -1,0 +1,12 @@
+{
+  "identifier": "default",
+  "description": "Só o que a barra de janela própria usa",
+  "windows": ["main"],
+  "permissions": [
+    "core:window:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close"
+  ]
+}

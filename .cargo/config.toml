@@ -1,0 +1,3 @@
+# Endereço do servidor. Para testar com outro, defina a variável antes de compilar.
+[env]
+RATOFLIX_SERVIDOR = "https://servidor-production-8f837aa0.up.railway.app"

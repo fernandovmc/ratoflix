@@ -1,0 +1,1714 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ratoflix</title>
+<style>
+:root{
+  --fundo:#111110;--cartao:#181817;--suave:#232220;--linha:#32302d;--campo:#403d39;
+  --texto:#edece8;--apagado:#a5a29b;--nota:#e6bd72;--perigo:#bf3b3b;--perigo-texto:#f08a84;
+  --r:6px;--sai:cubic-bezier(.165,.84,.44,1);
+  --i-seta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --i-certo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  --i-fechar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E");
+  color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--fundo)}
+body{margin:0;height:100vh;display:grid;grid-template:auto 1fr/236px 1fr;overflow:hidden;color:var(--texto);font:14px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,ul{margin:0;padding:0;font-size:inherit;font-weight:inherit}
+ul{list-style:none}
+svg{display:block}
+::selection{background:#4a4741}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--campo) padding-box;border:3px solid transparent;border-radius:9px}
+::-webkit-scrollbar-thumb:hover{background-color:#6b6761}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+
+/* Componentes */
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
+:focus{outline:0}
+:focus-visible{outline:2px solid var(--apagado);outline-offset:2px}
+:disabled{opacity:.5;cursor:default}
+.campo{width:100%;min-width:0;height:36px;padding:0 12px;background:transparent;border:1px solid var(--campo);border-radius:var(--r);transition:border-color 150ms ease}
+textarea.campo{display:block;height:auto;min-height:84px;max-height:200px;padding:8px 12px;resize:none;field-sizing:content}
+::placeholder{color:var(--apagado);opacity:1}
+.campo:focus-visible{outline-offset:-1px}
+[type=search]::-webkit-search-cancel-button{appearance:none;width:14px;height:14px;background:var(--apagado);mask:var(--i-fechar) center/contain;cursor:pointer}
+.com-icone{position:relative}
+.com-icone>svg{position:absolute;left:11px;top:10px;width:16px;height:16px;color:var(--apagado);pointer-events:none}
+.com-icone>.campo{padding-left:35px}
+.icone{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.botao{height:36px;padding:0 16px;border-radius:var(--r);font-weight:600;border:1px solid transparent;white-space:nowrap;transition:background-color 150ms ease}
+.padrao{background:var(--texto);color:var(--fundo)}
+.contorno{border-color:var(--campo)}
+.fantasma{color:var(--apagado)}
+.perigo{background:var(--perigo);color:#fff}
+.botao.p{height:30px;padding:0 12px}
+@media(hover:hover){.campo:hover{border-color:#5a5650}.padrao:hover:enabled{background:#cfcdc7}.contorno:hover,.fantasma:hover{background:var(--suave);color:var(--texto)}.perigo:hover:enabled{background:#a83131}}
+
+select,::picker(select){appearance:base-select}
+select{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;width:auto;cursor:pointer}
+select::picker-icon{content:"";width:14px;height:14px;background:var(--apagado);mask:var(--i-seta) center/contain}
+::picker(select){background:var(--cartao);color:var(--texto);border:1px solid var(--linha);border-radius:8px;padding:4px;margin:4px 0;min-width:max(anchor-size(width),140px);box-shadow:0 8px 24px #0008;opacity:0;transition:opacity 120ms var(--sai),display 120ms allow-discrete,overlay 120ms allow-discrete}
+::picker(select){scrollbar-width:thin;scrollbar-color:var(--campo) transparent}
+::picker(select):popover-open{opacity:1}
+@starting-style{::picker(select):popover-open{opacity:0}}
+option{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:32px;padding:4px 8px;border-radius:4px;font-size:14px;font-weight:400}
+option:hover,option:focus-visible{background:var(--suave);outline:0}
+option::checkmark{content:"";order:1;width:14px;height:14px;background:currentColor;mask:var(--i-certo) center/contain}
+select.discreto{height:28px;margin-left:-8px;padding:0 8px;border:0;border-radius:var(--r);background:none;color:var(--apagado);font-size:13px;gap:4px}
+select.discreto:is(:hover,:open){background:var(--suave);color:var(--texto)}
+
+dialog{border:1px solid var(--linha);border-radius:10px;padding:0;background:var(--cartao);color:inherit;max-height:calc(100vh - 32px);box-shadow:0 16px 48px #000a;opacity:0;scale:.97;transition:opacity 180ms var(--sai),scale 180ms var(--sai),display 180ms allow-discrete,overlay 180ms allow-discrete}
+dialog[open]{opacity:1;scale:1}
+dialog::backdrop{background:#000000b8;opacity:0;transition:opacity 180ms ease,display 180ms allow-discrete,overlay 180ms allow-discrete}
+dialog[open]::backdrop{opacity:1}
+@starting-style{dialog[open]{opacity:0;scale:.97}dialog[open]::backdrop{opacity:0}}
+
+.alerta{border:1px solid var(--perigo);border-radius:var(--r);padding:10px 14px;color:var(--perigo-texto)}
+.osso{background:var(--suave);border-radius:4px;animation:osso 1.600s ease-in-out infinite}
+@keyframes osso{50%{opacity:.45}}
+
+:is(.botao,.somar,.mini header button):has(>.icone){display:inline-flex;align-items:center;justify-content:center;gap:7px}
+:is(.somar,.info,.imdb,#resultados small,.mini header button) .icone{width:14px;height:14px}
+:is(.info,.imdb,#resultados small) .icone{display:inline-block;vertical-align:-2px;margin-right:5px}
+.somar .icone{translate:0 1px}
+.generos{margin-top:2px;font-size:13px;color:var(--apagado)}
+.imdb{margin-left:8px;white-space:nowrap}
+.imdb .icone{fill:currentColor;margin-right:4px}
+.girando{animation:girar 1s linear infinite}
+@keyframes girar{to{rotate:360deg}}
+
+/* Barra do alto */
+.miolo{padding:0 28px}
+/* A barra da janela é o próprio cabeçalho; quem rola é a lista, embaixo dela. */
+#rolagem{overflow-y:auto;scrollbar-gutter:stable;scroll-padding-top:16px}
+body>header{grid-column:1/-1}
+header{position:relative;z-index:10;user-select:none;border-bottom:1px solid var(--linha)}
+header .miolo{display:flex;align-items:center;gap:20px;height:52px;max-width:none;padding-right:0}
+h1 *{pointer-events:none}
+.janela{display:flex;align-self:stretch}
+.janela button{width:46px;border:0;padding:0;background:none;color:var(--apagado);display:grid;place-items:center}
+.janela svg{width:10px;height:10px;fill:none;stroke:currentColor}
+.janela button:hover{background:var(--suave);color:var(--texto)}
+.janela .sair:hover{background:#c42b1c;color:#fff}
+.janela .max path+path,.janela .max.cheia path{display:none}
+.janela .max.cheia path+path{display:block}
+h1{display:flex;align-items:center;font-size:16px;font-weight:600;white-space:nowrap}
+#abrirBusca{flex:0 1 460px;margin-inline:auto;display:flex;align-items:center;gap:10px;height:36px;padding:0 8px 0 12px;border:1px solid var(--campo);border-radius:var(--r);color:var(--apagado);min-width:0}
+#abrirBusca:hover{border-color:#5a5650;color:var(--texto)}
+#abrirBusca span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+kbd{font:inherit;font-size:12px;line-height:1;padding:4px 6px;border:1px solid var(--linha);border-radius:4px;background:var(--suave);color:var(--apagado);white-space:nowrap}
+#abrirBusca kbd{margin-left:auto}
+
+/* Busca central (Ctrl K) */
+#paleta{width:min(880px,calc(100vw - 32px));height:min(600px,calc(100vh - 96px));margin-top:max(48px,11vh);border-radius:12px;overflow:hidden}
+#paleta::backdrop{backdrop-filter:blur(3px)}
+#novo{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
+.topo{display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid var(--linha)}
+.topo .icone{width:20px;height:20px;color:var(--apagado)}
+#texto{flex:1;min-width:0;height:60px;border:0;background:none;font-size:18px;outline:0}
+#painel{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:0}
+#achados{overflow:auto;padding:8px;min-height:0}
+#estado{padding:6px 10px;font-size:13px;color:var(--apagado)}
+#erroBusca{margin:8px}
+#resultados:empty{display:none}
+#resultados :is(button,.linha-osso){display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;width:100%;padding:7px 10px;border-radius:8px}
+#resultados button.ativo{background:var(--suave)}
+#resultados strong{display:block;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+#resultados small{display:block;font-size:13px;color:var(--apagado)}
+#resultados .acao{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--nota)}
+.linha-osso .osso{height:12px;width:55%}
+.linha-osso .osso+.osso{width:35%;margin-top:9px}
+.linha-osso .poster{border:0;width:44px;height:auto}
+#manual{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px;padding:12px 10px 6px;border-top:1px solid var(--linha);font-size:13px}
+#manual p{flex:1 1 160px;color:var(--apagado);overflow-wrap:anywhere}
+#previa{border-left:1px solid var(--linha);padding:22px 22px 0;overflow:auto;display:flex;flex-direction:column;align-items:center;text-align:center}
+#previa .poster{width:136px;flex:none;box-shadow:0 12px 32px #0009}
+#previa h3{margin-top:16px;font-size:17px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+#previa .info{margin-top:2px}
+#previa .descricao{margin:10px 0 16px;font-size:13px;line-height:1.5;color:var(--apagado);display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;flex:none}
+#previa .botoes{display:flex;gap:8px;justify-content:center;width:100%;margin-top:auto;padding:10px 0 18px;position:sticky;bottom:0;background:var(--cartao)}
+#previa .vago{margin:auto;color:var(--apagado)}
+#previa .vago .par{justify-content:center;margin-bottom:10px}
+#previa .vago .bicho{width:44px;height:44px;--miolo:var(--cartao)}
+#painel.inicio{grid-template-columns:1fr}
+#painel.inicio #previa,#painel:not(.inicio) #ideias{display:none}
+#ideias{padding:12px 10px}
+#ideias h3{display:flex;align-items:center;gap:8px;margin-bottom:14px;font-weight:600}
+#ideias h3 .bicho{--miolo:var(--cartao);width:26px;height:26px}
+.minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:14px 12px}
+.teclas{display:flex;gap:18px;padding:10px 18px;border-top:1px solid var(--linha);font-size:12px;color:var(--apagado)}
+.teclas span{display:flex;align-items:center;gap:6px}
+
+.controles{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:18px 0 20px}
+
+/* Barra lateral */
+#lado{overflow-y:auto;padding:16px 12px;border-right:1px solid var(--linha);display:flex;flex-direction:column;gap:20px;scrollbar-width:none}
+#lado h2{display:flex;align-items:center;gap:7px;padding:0 10px 6px;font-size:12px;font-weight:600;color:var(--apagado)}
+#lado h2 .icone{width:14px;height:14px}
+#lado nav button,.linha-lado{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:0 10px;border-radius:var(--r);color:var(--apagado);font-weight:500}
+#lado nav button span{margin-left:auto;font-size:13px;font-weight:400}
+#lado button:hover{background:#1c1b1a;color:var(--texto)}
+#lado nav [aria-current]{background:var(--suave);color:var(--texto)}
+#sortear{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--linha);border-radius:8px;font-weight:600}
+#sortear small{display:block;font-size:12px;font-weight:400;color:var(--apagado)}
+#sortear .icone{width:20px;height:20px;color:var(--nota)}
+.linha-lado{padding:5px 10px;font-size:13px}
+.linha-lado .poster{width:28px;flex:none;border-radius:4px}
+.linha-lado span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;overflow-wrap:anywhere}
+.placar{display:flex;align-items:center;gap:9px;padding:4px 10px}
+.placar .bicho{width:30px;height:30px;color:var(--texto)}
+.placar b{margin-left:auto;font-size:16px;font-weight:600;color:var(--nota)}
+.placar small .icone{width:13px;height:13px}
+.placar small{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--apagado)}
+#combina{padding:4px 10px 0;font-size:12px;color:var(--apagado)}
+#lado .cena{width:100%;max-width:190px;margin:auto auto 0;padding-top:8px;color:var(--apagado);flex:none}
+
+/* Topo de cada tela e filtros */
+.cabeca{display:flex;align-items:center;gap:4px;font-size:20px;font-weight:600;letter-spacing:-.01em}
+.bichos{display:flex;gap:4px;margin-right:10px}
+.cabeca .bicho{width:32px;height:32px}
+.filtros{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 20px}
+.filtros select{width:auto;height:32px;padding:0 10px;font-size:13px}
+.filtros select.ligado{border-color:var(--nota);color:var(--nota)}
+.filtros .limpar{height:32px;display:inline-flex;align-items:center;gap:6px;font-size:13px}
+::picker(select){max-height:min(420px,60vh);overflow:auto}
+
+/* Menu do Adicionar */
+#menu{margin:0;padding:4px;inset:auto;min-width:210px;border:1px solid var(--linha);border-radius:8px;background:var(--cartao);color:var(--texto);box-shadow:0 8px 24px #0008}
+#menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 10px;border-radius:4px}
+#menu button:is(:hover,:focus-visible){background:var(--suave);outline:0}
+#menu .icone{color:var(--apagado)}
+
+/* Lista */
+.achar{margin-left:auto;display:flex;gap:8px}
+.achar .com-icone{width:200px}
+#ordem{width:auto}
+#erro{margin-bottom:20px}
+#lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:28px 20px;padding-bottom:56px}
+.titulo{position:relative;min-width:0}
+/* Cartão fora da vista não é desenhado; a margem deixa o contorno do foco aparecer inteiro. */
+:is(#lista,.grade)>.titulo{content-visibility:auto;contain-intrinsic-size:auto 340px;overflow-clip-margin:8px}
+.poster{position:relative;aspect-ratio:2/3;background:var(--suave);border-radius:var(--r);overflow:hidden}
+.poster::after{content:"";position:absolute;inset:0;border:1px solid #ffffff1a;border-radius:inherit}
+.poster img{width:100%;height:100%;object-fit:cover;display:block}
+.poster.sem{display:grid;place-items:center;background:var(--cartao);color:#77736b}
+.poster.sem svg{width:44%;height:auto;color:inherit}
+.capa{position:relative}
+.selo{position:absolute;top:8px;left:8px;z-index:1;display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:5px;background:var(--nota);color:#1b150a;font-size:16px;line-height:1.3;font-weight:700}
+.selo .icone{width:13px;height:13px;fill:currentColor}
+.legenda{padding-top:10px}
+.legenda h2{line-height:1.35;overflow-wrap:anywhere}
+.legenda h2 button{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.legenda h2 button::after{content:"";position:absolute;inset:0;z-index:2;border-radius:var(--r)}
+.legenda h2 button:focus-visible{outline:0}
+.legenda h2 button:focus-visible::after{outline:2px solid var(--apagado);outline-offset:5px}
+@media(hover:hover){.titulo:has(.abrir:hover) .poster::after{border-color:#ffffff66}}
+.info{color:var(--apagado);font-size:13px}
+.pe{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin-top:2px}
+.pe .discreto{position:relative;z-index:3}
+.bicho{--miolo:var(--fundo);width:22px;height:22px;flex:none;color:var(--apagado)}
+h1 .bicho{width:26px;height:26px;margin-right:4px}h1 .bicho+.bicho{margin-right:10px}
+/* Os comentários ficam num balão e aparecem sobre o pôster. */
+.balao{position:absolute;right:8px;bottom:8px;z-index:1;display:flex;align-items:center;gap:5px;padding:2px 7px;border-radius:4px;background:var(--fundo);border:1px solid var(--linha);font-size:13px;font-weight:600}
+.balao .icone{width:13px;height:13px}
+.falas{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:12px;border-radius:var(--r);background:#111110f5;opacity:0;transition:opacity 160ms ease;overflow:hidden}
+.titulo:has(.abrir:focus-visible) .falas{opacity:1}
+@media(hover:hover){.titulo:has(.abrir:hover) .falas{opacity:1}}
+.fala h3{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--apagado)}
+.fala h3 b{margin-left:auto;font-weight:600;color:var(--nota)}
+.fala p{margin-top:3px;font-size:13px;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.notas{display:flex;gap:6px;margin-top:8px}
+.notas span{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 6px;border-radius:var(--r);background:var(--cartao);border:1px solid var(--linha);font-size:17px;font-weight:700;color:var(--nota)}
+.notas span.sem{color:var(--apagado);font-weight:400}
+.notas .bicho{--miolo:var(--cartao);width:26px;height:26px;color:var(--texto)}
+.notas .sem .bicho{color:var(--apagado)}
+.nada{display:grid;justify-items:center;text-align:center;padding:88px 0}
+.nada div{display:flex;gap:10px;margin-bottom:16px}
+.nada .bicho{width:44px;height:44px}
+.nada h2{font-size:16px;font-weight:600}
+.nada p{color:var(--apagado)}
+
+/* Visões: grade grande, compacta e tabela */
+.visao{display:flex;border:1px solid var(--campo);border-radius:var(--r);padding:2px}
+.visao button{width:32px;height:30px;display:grid;place-items:center;border-radius:4px;color:var(--apagado)}
+.visao button:hover{color:var(--texto)}
+.visao [aria-pressed=true]{background:var(--suave);color:var(--texto)}
+:is(#lista,.grade).compacta{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:18px 12px}
+.compacta :is(.falas,.info){display:none}
+.compacta .notas{gap:4px;margin-top:5px}
+.compacta .notas span{padding:1px 3px;gap:3px;font-size:13px}
+.compacta .notas .bicho{width:18px;height:18px}
+.compacta .legenda{padding-top:6px}
+.compacta .legenda h2{font-size:13px}
+.compacta .legenda h2 button{-webkit-line-clamp:1}
+.compacta .selo{top:5px;left:5px;padding:1px 5px;font-size:13px}
+.compacta .balao{right:5px;bottom:5px;padding:0 5px;font-size:12px}
+:is(#lista,.grade):empty{display:none}
+.tabela{width:100%;border-collapse:collapse;margin-bottom:56px}
+.tabela th{padding:0 12px 8px;text-align:left;font-weight:500;color:var(--apagado);border-bottom:1px solid var(--linha);white-space:nowrap}
+.tabela th button{display:inline-flex;align-items:center;gap:5px;height:28px;border-radius:4px;font-size:13px}
+.tabela th button:hover,.tabela [aria-sort] button{color:var(--texto)}
+.tabela th .icone{width:13px;height:13px}
+.tabela th .bicho{width:18px;height:18px}
+.tabela td{padding:7px 12px;border-bottom:1px solid var(--linha);color:var(--apagado);white-space:nowrap}
+.tabela :is(th,td):first-child{padding-left:0;width:99%}
+.tabela :is(th,td):last-child{padding-right:0}
+.tabela :is(th,td).num{text-align:right}
+.tabela td.num b{font-size:16px;font-weight:700;color:var(--texto)}
+.tabela td.num.destaque b{color:var(--nota)}
+.tabela tbody tr{cursor:pointer}
+.tabela tbody tr:hover{background:#181817}
+.tabela .nome{display:flex;align-items:center;gap:12px;white-space:normal}
+.tabela .poster{width:34px;flex:none;border-radius:4px}
+.tabela .abrir{font-weight:600;color:var(--texto);overflow-wrap:anywhere}
+.tabela .somar{height:28px;padding:0 8px;border-radius:var(--r);font-size:13px;font-weight:600;color:var(--texto)}
+.tabela .somar:hover:enabled{background:var(--suave)}
+.tabela .somar:disabled{opacity:1;color:var(--apagado);font-weight:400}
+
+/* Descobrir */
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:28px 20px;padding-bottom:56px}
+#maisCat{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;min-height:30px;margin:-24px 0 24px;font-size:13px;color:var(--apagado)}
+#maisCat .botao{color:var(--texto)}
+.par{display:flex;gap:4px}
+.par:empty{display:none}
+.andando .bicho{animation:pulo 700ms ease-in-out infinite}
+.andando .bicho+.bicho{animation-delay:-350ms}
+@keyframes pulo{50%{transform:translateY(-5px)}}
+#base{max-width:260px}
+#base::picker(select){max-height:min(420px,60vh);overflow:auto}
+selectedcontent,#base option{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pe .somar{position:relative;z-index:3;height:28px;margin-left:-8px;padding:0 8px;border-radius:var(--r);font-size:13px;font-weight:600}
+.pe .somar:hover:enabled{background:var(--suave)}
+.pe .somar:disabled{opacity:1;color:var(--apagado);font-weight:400}
+.dica{margin:-6px 0 18px;font-size:13px;color:var(--apagado)}
+#falhaCat{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+#falhaCat .botao{color:var(--texto)}
+.imdb{color:var(--nota);font-weight:600}
+#detalhe{width:min(1080px,calc(100vw - 32px));overflow:hidden}
+#detalhe[open]{display:flex;flex-direction:column}
+.barra .direita{margin-left:auto}
+.mini{margin-top:24px;padding-top:18px;border-top:1px solid var(--linha)}
+.mini header{all:unset;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.mini h3{font-weight:600}
+.mini header button{font-size:13px;color:var(--apagado);border-radius:4px}
+.mini header button:hover{color:var(--texto)}
+.mini ul{display:grid;grid-template-columns:repeat(6,1fr);gap:14px 12px}
+:is(.mini,.minis) li button{display:block;width:100%;border-radius:var(--r)}
+:is(.mini,.minis) li span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:6px;font-size:12px;line-height:1.35;color:var(--apagado);overflow-wrap:anywhere}
+:is(.mini,.minis) li button:hover span{color:var(--texto)}
+.mini p{font-size:13px;color:var(--apagado)}
+
+/* Ficha */
+#edicao{width:min(1240px,calc(100vw - 32px));overflow:hidden}
+#edicao[open]{display:flex}
+#formEdicao{display:flex;flex-direction:column;min-height:0;width:100%}
+.fechar{position:absolute;background:var(--cartao);top:12px;right:12px;z-index:1;width:30px;height:30px;display:grid;place-items:center;border-radius:var(--r);color:var(--apagado)}
+.fechar:hover{background:var(--suave);color:var(--texto)}
+.fechar svg{width:16px}
+.rolo{overflow:auto;overflow-anchor:none;padding:24px}
+.ficha{display:grid;grid-template-columns:160px 1fr;gap:24px;align-items:start}
+.ficha h2{font-size:22px;font-weight:600;line-height:1.25;letter-spacing:-.01em;padding-right:36px;overflow-wrap:anywhere}
+.ficha h2:focus-visible{outline:0}
+.ficha h2.longo{font-size:17px}
+.ficha .descricao{margin-top:12px;max-width:68ch;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.rotulo{display:grid;gap:6px;font-size:13px;font-weight:500;min-width:0}
+.rotulo .campo{font-size:14px;font-weight:400}
+.rotulo.status{margin-top:14px}
+details{margin-top:12px}
+summary{display:flex;align-items:center;gap:6px;width:fit-content;cursor:pointer;list-style:none;font-size:13px;color:var(--apagado);border-radius:4px}
+summary::-webkit-details-marker{display:none}
+summary:hover{color:var(--texto)}
+summary svg{width:14px;transition:rotate 150ms ease}
+[open]>summary svg{rotate:180deg}
+.dupla{display:grid;grid-template-columns:1fr 120px;gap:12px;padding-top:12px}
+.palpites{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:24px;padding-top:20px;border-top:1px solid var(--linha)}
+.palpite{border:0;padding:0;margin:0;min-width:0}
+.quem{display:flex;align-items:center;gap:9px;height:32px}
+.quem .bicho{--miolo:var(--cartao);width:28px;height:28px;color:var(--texto)}
+.quem>span{font-weight:600}
+.quem b{margin-left:auto;font-size:20px;font-weight:600;color:var(--nota)}
+.quem b.sem{font-size:13px;font-weight:400;color:var(--apagado)}
+.tirar{display:grid;place-items:center;width:24px;height:24px;border-radius:4px;color:var(--apagado)}
+.tirar:hover{background:var(--suave);color:var(--texto)}
+.tirar svg{width:14px}
+.regua{appearance:none;display:block;width:100%;height:24px;margin:8px 0 12px;background:none;cursor:pointer;border-radius:4px}
+.regua::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(var(--nota) 0 0) 0/calc(var(--v)*(100% - 16px) + 8px) 100% no-repeat var(--campo)}
+.regua::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;background:var(--cartao);border:2px solid var(--nota)}
+.regua.sem::-webkit-slider-runnable-track{background:var(--campo)}
+.regua.sem::-webkit-slider-thumb{border-color:var(--apagado)}
+.barra{border-top:1px solid var(--linha);padding:14px 24px;display:flex;flex-wrap:wrap;gap:8px}
+.barra .alerta{flex:1 1 100%;margin-bottom:4px}
+.barra .apagar{margin-right:auto;margin-left:-12px;padding:0 12px;color:var(--perigo-texto)}
+#conta{width:min(420px,calc(100vw - 32px));padding:24px}
+#conta .caras{display:flex;gap:8px;margin-bottom:12px;--miolo:var(--cartao)}
+#conta .caras .bicho{width:44px;height:44px}
+#conta h2{font-size:18px;font-weight:600}
+#conta .texto{color:var(--apagado);margin:6px 0 18px}
+#conta .alerta{margin-top:12px}
+#conta .acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+#conta .largar{margin-right:auto;padding-inline:0}
+#conta .largar:hover{background:none}
+:is(#conexao,#atualizar){position:relative;flex:none;display:flex;align-items:center;gap:7px;height:32px;padding:0 10px;border-radius:var(--r);color:var(--apagado);font-size:13px}
+:is(#conexao,#atualizar):hover{background:var(--suave);color:var(--texto)}
+#conexao .bicho{width:22px;height:22px;color:var(--texto)}
+#conexao.fora,#atualizar{color:var(--nota)}
+#atualizar .icone{width:16px;height:16px}
+.palpite.alheia .regua{pointer-events:none}
+.palpite.alheia .regua::-webkit-slider-thumb{visibility:hidden}
+.palpite.alheia textarea{resize:none;cursor:default}
+#confirmar{width:min(440px,calc(100vw - 32px));padding:24px}
+#confirmar h2{font-size:16px;font-weight:600;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+#confirmar p{color:var(--apagado);margin:6px 0 20px}
+#confirmar div{display:flex;justify-content:flex-end;gap:8px}
+
+#aviso:not(:empty){position:fixed;z-index:20;right:20px;bottom:20px;display:flex;align-items:start;gap:10px;width:min(340px,calc(100vw - 40px));max-height:40vh;overflow:hidden;overflow-wrap:anywhere;padding:13px 16px;border:1px solid var(--linha);border-radius:8px;background:var(--cartao);box-shadow:0 8px 24px #0008;font-weight:500;animation:subir 240ms var(--sai)}
+#aviso::before{content:"";flex:none;width:16px;height:16px;margin-top:2px;background:currentColor;mask:var(--i-certo) center/contain}
+#aviso:empty::before{display:none}
+@keyframes subir{from{opacity:0;transform:translateY(12px)}}
+
+/* Com espaço, os parecidos ficam ao lado e rolam sozinhos, sem esticar a janela. */
+@media(min-width:960px){
+  :is(#edicao,#detalhe) .rolo{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,34vw,420px);grid-template-rows:1fr auto;column-gap:28px;min-height:min(480px,calc(100vh - 110px))}
+  :is(#edicao,#detalhe) .mini{grid-area:1/2/-1/3;contain:size;display:flex;flex-direction:column;margin:-12px 0 0;padding:0 0 0 28px;border:0;border-left:1px solid var(--linha)}
+  #detalhe .ficha{grid-template-columns:230px 1fr}
+  /* Mesma linha do X; quem rola é só a lista, abaixo dos dois. */
+  .mini header{flex:none;height:30px;padding-right:30px}
+  .mini ul{grid-template-columns:repeat(3,1fr);flex:1;min-height:0;align-content:start;overflow:auto;margin:-3px 0 0 -3px;padding:3px 8px 3px 3px}
+}
+.palpite textarea.campo{border-color:transparent;background:var(--suave)}
+@media(max-width:920px){
+  body{grid-template-columns:57px 1fr}
+  #lado{padding:12px 8px;gap:12px}
+  #lado :is(section,.cena,nav span,h2),#sortear span{display:none}
+  #lado nav button{justify-content:center;padding:0;font-size:0;gap:0}
+  #sortear{justify-content:center;padding:9px 0;border:0}
+}
+@media(max-width:720px){
+  header .miolo{flex-wrap:wrap;gap:0;height:auto;padding-block:0 12px;padding-right:0}
+  h1{flex:1 0 calc(100% - 250px)}
+  :is(#conexao,#atualizar)>span{display:none}
+  .janela{height:44px;margin-left:auto}
+  #abrirBusca{order:3;flex:1 1 100%;margin-right:16px}
+  #painel{grid-template-columns:1fr}
+  #previa,.teclas{display:none}
+  #paleta{height:calc(100vh - 48px);margin-top:24px}
+  .miolo{padding:0 16px}
+  .controles{padding:14px 0 18px}
+  .achar{margin:0;width:100%}.achar .com-icone{flex:1}
+  #lista,.grade{gap:24px 16px}
+  .rolo{padding:20px 16px}.barra{padding:12px 16px}
+  .ficha{grid-template-columns:124px 1fr;gap:16px}
+  .ficha h2{font-size:18px}.ficha h2.longo{font-size:15px}
+  .palpites{grid-template-columns:1fr}
+  .mini ul{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+  .tabela .extra,.tabela th .bicho+span{display:none}
+  .tabela :is(th,td){padding-inline:6px}
+}
+@media(max-width:440px){.dupla{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop,::picker(select){animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Ícones: Lucide (lucide.dev), licença ISC -->
+    <symbol id="l-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
+    <symbol id="l-cloud-off" viewBox="0 0 24 24"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.500a4.500 4.500 0 0 0 1.307-.193"/><path d="M21.532 16.500A4.500 4.500 0 0 0 17.500 10h-1.790A7.008 7.008 0 0 0 10 5.070"/></symbol>
+    <symbol id="l-list-video" viewBox="0 0 24 24"><path d="M21 5H3"/><path d="M10 12H3"/><path d="M10 19H3"/><path d="M15 12.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997a1 1 0 0 1-1.517-.86z"/></symbol>
+    <symbol id="l-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/></symbol>
+    <symbol id="l-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+    <symbol id="l-bookmark" viewBox="0 0 24 24"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="l-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+    <symbol id="l-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="l-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></symbol>
+    <symbol id="l-calendar" viewBox="0 0 24 24"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></symbol>
+    <symbol id="l-blend" viewBox="0 0 24 24"><circle cx="15" cy="9" r="7"/><circle cx="9" cy="15" r="7"/></symbol>
+    <symbol id="l-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="l-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+    <symbol id="l-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="l-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="l-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="l-film" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></symbol>
+    <symbol id="l-tv" viewBox="0 0 24 24"><path d="m17 2-5 5-5-5"/><rect width="20" height="15" x="2" y="7" rx="2"/></symbol>
+    <symbol id="l-trash-2" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="l-rotate-cw" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="l-loader-circle" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol>
+    <symbol id="l-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></symbol>
+    <symbol id="l-grid-2x2" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="2"/></symbol>
+    <symbol id="l-grid-3x3" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/></symbol>
+    <symbol id="l-table" viewBox="0 0 24 24"><path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></symbol>
+    <symbol id="l-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+    <symbol id="l-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+    <symbol id="l-rabbit" viewBox="0 0 24 24"><path d="M13 16a3 3 0 0 1 2.24 5"/><path d="M18 12h.01"/><path d="M18 21h-8a4 4 0 0 1-4-4 7 7 0 0 1 7-7h.2L9.6 6.4a1 1 0 1 1 2.8-2.8L15.8 7h.2c3.3 0 6 2.7 6 6v1a2 2 0 0 1-2 2h-1a3 3 0 0 0-3 3"/><path d="M20 8.54V4a2 2 0 1 0-4 0v3"/><path d="M7.612 12.524a3 3 0 1 0-1.6 4.3"/></symbol>
+    <symbol id="l-rat" viewBox="0 0 24 24"><path d="M13 22H4a2 2 0 0 1 0-4h12"/><path d="M13.236 18a3 3 0 0 0-2.2-5"/><path d="M16 9h.01"/><path d="M16.82 3.94a3 3 0 1 1 3.237 4.868l1.815 2.587a1.5 1.5 0 0 1-1.5 2.1l-2.872-.453a3 3 0 0 0-3.5 3"/><path d="M17 4.988a3 3 0 1 0-5.2 2.052A7 7 0 0 0 4 14.015 4 4 0 0 0 8 18"/></symbol>
+    <symbol id="l-carrot" viewBox="0 0 24 24"><path d="M15 16a1 1 0 0 0-7-7q-4 4-5.987 12.385a.5.5 0 0 0 .602.602Q11 20 15 16l-3-3"/><path d="M15 9q4 4 7 0-3-4-7 0 4-4 0-7-4 3 0 7"/><path d="m8 15-2.58-2.58"/></symbol>
+    <symbol id="l-paw-print" viewBox="0 0 24 24"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></symbol>
+    <symbol id="l-popcorn" viewBox="0 0 24 24"><path d="M18 8a2 2 0 0 0 0-4 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0 0 4"/><path d="M10 22 9 8"/><path d="m14 22 1-14"/><path d="M20 8c.5 0 .9.4.8 1l-2.6 12c-.1.5-.7 1-1.2 1H7c-.6 0-1.1-.4-1.2-1L3.2 9c-.1-.6.3-1 .8-1Z"/></symbol>
+    <symbol id="l-dices" viewBox="0 0 24 24"><rect width="12" height="12" x="2" y="10" rx="2" ry="2"/><path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"/><path d="M6 18h.01"/><path d="M10 14h.01"/><path d="M15 6h.01"/><path d="M18 9h.01"/></symbol>
+    <symbol id="l-message-circle" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></symbol>
+    <g id="coelho" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round" stroke-linecap="round" style="fill:var(--miolo,none)">
+      <path d="M12.800 14.500C9 11 7.300 3.200 10.100 2.400c2.700-.700 4.900 5.400 5 10.600"/>
+      <path d="M19.200 14.500c3.800-3.500 5.500-11.300 2.700-12.100-2.700-.700-4.900 5.400-5 10.600"/>
+      <path d="M16 12.800c5.300 0 9 3.700 9 8.300 0 4.800-3.800 8.100-9 8.100s-9-3.300-9-8.100c0-4.600 3.700-8.300 9-8.300z"/>
+      <path d="M14.900 23.800h2.200L16 25zM16 25v1.300" fill="currentColor"/>
+    </g>
+    <g id="rato" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round" stroke-linecap="round" style="fill:var(--miolo,none)">
+      <circle cx="7.800" cy="10.200" r="5.400"/><circle cx="24.200" cy="10.200" r="5.400"/>
+      <path d="M16 9.500c5.200 0 8.200 3.900 8.200 8.300 0 4.700-4.600 11-8.200 11s-8.200-6.300-8.200-11c0-4.400 3-8.300 8.200-8.300z"/>
+      <path d="M14.700 26.700c.600-.800 2-.800 2.600 0-.200 1.100-2.400 1.100-2.600 0z" fill="currentColor"/>
+      <path d="M9.800 24.300l-4.300.900M10.900 26.500l-3.600 2M22.200 24.300l4.300.900M21.100 26.500l3.600 2" stroke-width="1.100"/>
+    </g>
+    <g id="olhos" fill="currentColor"><circle cx="12.800" cy="19.800" r="1.200"/><circle cx="19.200" cy="19.800" r="1.200"/></g>
+    <path id="sono" d="M11.300 19.700q1.500 1.300 3 0m3.400 0q1.500 1.300 3 0" fill="none" stroke="currentColor" stroke-width="1.300" stroke-linecap="round"/>
+    <path id="feliz" d="M11.300 20.500q1.500-2.200 3 0m3.400 0q1.500-2.200 3 0" fill="none" stroke="currentColor" stroke-width="1.300" stroke-linecap="round"/>
+    <g id="amor" fill="var(--perigo-texto)"><path id="coracao" d="M12.800 22.200l-2-2a1.250 1.250 0 0 1 2-1.500 1.250 1.250 0 0 1 2 1.500z"/><use href="#coracao" x="6.400"/></g>
+    <g id="triste"><use href="#olhos" y=".5"/><path d="M10.800 18l2.300-1M21.200 18l-2.300-1" fill="none" stroke="currentColor" stroke-width="1.200" stroke-linecap="round"/></g>
+    <g id="oculos" stroke="currentColor" stroke-width="1.100" stroke-linejoin="round"><path d="M9 18.300h14" fill="none"/><rect x="9.800" y="17.600" width="5.400" height="4.400" rx="1.200" fill="#b8464c"/><rect x="16.800" y="17.600" width="5.400" height="4.400" rx="1.200" fill="#3d7ea6"/></g>
+    <symbol id="l-queijo" viewBox="0 0 24 24"><path d="M3 12 14.500 5A7 7 0 0 1 21 12z"/><path d="M3 12h18v2.500a2 2 0 0 0 0 4V20H3z"/><circle cx="8.500" cy="16.200" r="1.300"/><circle cx="14.500" cy="15.500" r=".8"/></symbol>
+    <symbol id="cena" viewBox="0 0 200 104">
+      <g fill="var(--suave)" stroke="var(--campo)" stroke-width="2"><rect x="22" y="38" width="156" height="50" rx="14"/></g>
+      <g style="--miolo:var(--fundo)"><g transform="translate(40 16) scale(1.700)"><use href="#rato"/><use href="#oculos"/></g><g transform="translate(106 13) scale(1.700)"><use href="#coelho"/><use href="#oculos"/></g></g>
+      <g fill="var(--suave)" stroke="var(--campo)" stroke-width="2"><rect x="18" y="66" width="164" height="28" rx="10"/><rect x="8" y="52" width="24" height="42" rx="10"/><rect x="168" y="52" width="24" height="42" rx="10"/><path d="M30 94v6M170 94v6" stroke-linecap="round"/></g>
+      <g stroke="var(--fundo)" stroke-width="1.500"><g fill="#efe3c2"><circle cx="93" cy="55" r="5"/><circle cx="101" cy="51" r="5.500"/><circle cx="108" cy="55" r="5"/></g><path d="M87 58h27l-3.500 24h-20z" fill="#efece4"/><path d="M93.500 58h5l.5 24h-4zM103 58h5l-2.500 24h-3.500z" fill="#b8464c" stroke="none"/></g>
+    </symbol>
+  </defs>
+</svg>
+
+<header data-tauri-drag-region>
+  <div class="miolo" data-tauri-drag-region>
+    <h1 data-tauri-drag-region><svg class="bicho" viewBox="0 0 32 32" aria-hidden="true"><use href="#rato"/><use href="#olhos"/></svg><svg class="bicho" viewBox="0 0 32 32" aria-hidden="true"><use href="#coelho"/><use href="#olhos"/></svg>Ratoflix</h1>
+    <button type="button" id="abrirBusca" aria-haspopup="dialog"><svg class="icone" aria-hidden="true"><use href="#l-search"/></svg><span>Procurar filme ou série</span><kbd>Ctrl K</kbd></button>
+    <button type="button" id="atualizar" hidden></button>
+    <button type="button" id="conexao" aria-haspopup="dialog" hidden></button>
+    <div class="janela">
+      <button type="button" tabindex="-1" class="min" title="Minimizar" aria-label="Minimizar"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10"/></svg></button>
+      <button type="button" tabindex="-1" class="max" title="Maximizar" aria-label="Maximizar"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.5.5h9v9h-9z"/><path d="M.5 2.500h7v7h-7zM2.500 2.500v-2h7v7h-2"/></svg></button>
+      <button type="button" tabindex="-1" class="sair" title="Fechar" aria-label="Fechar o app"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<aside id="lado" aria-label="Navegação e resumo">
+  <nav aria-label="Telas">
+    <h2><svg class="icone" aria-hidden="true"><use href="#l-rat"/></svg>Minha lista</h2>
+      <button type="button" data-filtro="" title="Tudo"><svg class="icone" aria-hidden="true"><use href="#l-layers"/></svg>Tudo<span></span></button>
+      <button type="button" data-filtro="Quero ver" title="Quero ver"><svg class="icone" aria-hidden="true"><use href="#l-bookmark"/></svg>Quero ver<span></span></button>
+      <button type="button" data-filtro="Assistindo" title="Assistindo"><svg class="icone" aria-hidden="true"><use href="#l-play"/></svg>Assistindo<span></span></button>
+      <button type="button" data-filtro="Visto" title="Vistos"><svg class="icone" aria-hidden="true"><use href="#l-check"/></svg>Vistos<span></span></button>
+  </nav>
+  <nav aria-label="Descobrir">
+    <h2><svg class="icone" aria-hidden="true"><use href="#l-rabbit"/></svg>Descobrir</h2>
+      <button type="button" data-aba="populares" title="Populares"><svg class="icone" aria-hidden="true"><use href="#l-flame"/></svg>Populares</button>
+      <button type="button" data-aba="lancamentos" title="Lançamentos"><svg class="icone" aria-hidden="true"><use href="#l-calendar"/></svg>Lançamentos</button>
+      <button type="button" data-aba="parecidos" title="Parecidos"><svg class="icone" aria-hidden="true"><use href="#l-blend"/></svg>Parecidos</button>
+  </nav>
+  <button type="button" id="sortear" title="Sortear o que ver hoje"><svg class="icone" aria-hidden="true"><use href="#l-dices"/></svg><span>O que ver hoje?<small>Sorteia um de Quero ver</small></span></button>
+  <section id="vendo" hidden><h2><svg class="icone" aria-hidden="true"><use href="#l-popcorn"/></svg>Assistindo agora</h2><ul></ul></section>
+  <section id="placar"><h2><svg class="icone" aria-hidden="true"><use href="#l-paw-print"/></svg>Placar</h2><div></div><p id="combina"></p></section>
+  <svg class="cena" viewBox="0 0 200 104" aria-hidden="true"><use href="#cena"/></svg>
+</aside>
+
+<div id="rolagem">
+<main class="miolo" id="minha">
+  <div class="controles">
+    <h2 class="cabeca"><span class="bichos"></span><span class="nome"></span></h2>
+    <div class="achar">
+      <div class="com-icone">
+        <svg class="icone" aria-hidden="true"><use href="#l-search"/></svg>
+        <input id="busca" class="campo" type="search" placeholder="Achar na lista" aria-label="Achar na lista pelo título">
+      </div>
+      <select id="ordem" class="campo" aria-label="Ordem"><option value="novos">Mais recentes<option value="media">Maior média<option value="az">A a Z</select>
+      <div class="visao" role="group" aria-label="Visão"><button type="button" data-visao="grande" title="Grade grande" aria-label="Grade grande"><svg class="icone" aria-hidden="true"><use href="#l-grid-2x2"/></svg></button><button type="button" data-visao="compacta" title="Grade compacta" aria-label="Grade compacta"><svg class="icone" aria-hidden="true"><use href="#l-grid-3x3"/></svg></button><button type="button" data-visao="tabela" title="Tabela" aria-label="Tabela"><svg class="icone" aria-hidden="true"><use href="#l-table"/></svg></button></div>
+    </div>
+  </div>
+  <div class="filtros" role="group" aria-label="Filtros"><select class="campo" data-f="tipo" aria-label="Tipo"><option value="">Filmes e séries<option value="Filme">Filmes<option value="Série">Séries</select><select class="campo" data-f="genero" aria-label="Gênero"></select><select class="campo" data-f="ano" aria-label="Ano"></select><select class="campo" data-f="nota" aria-label="Nota"><option value="">Qualquer nota<option value="9">Média 9 ou mais<option value="8">Média 8 ou mais<option value="7">Média 7 ou mais<option value="sem">Sem nota</select><button type="button" class="botao fantasma p limpar" hidden><svg class="icone" aria-hidden="true"><use href="#l-x"/></svg>Limpar filtros</button></div>
+  <p id="erro" class="alerta" role="alert" hidden></p>
+  <div id="quadro" aria-label="Lista">
+    <ul id="lista"></ul>
+    <table id="tabela" class="tabela" hidden></table>
+    <div id="vazio" class="nada" hidden>
+      <div><svg class="bicho" viewBox="0 0 32 32" aria-hidden="true"><use href="#rato"/><use href="#sono"/></svg><svg class="bicho" viewBox="0 0 32 32" aria-hidden="true"><use href="#coelho"/><use href="#sono"/></svg></div>
+      <h2></h2><p></p>
+    </div>
+  </div>
+</main>
+<main class="miolo" id="descobrir" hidden>
+  <div class="controles">
+    <h2 class="cabeca"><span class="bichos"></span><span class="nome"></span></h2>
+    <div class="achar">
+      <select id="base" class="campo" aria-label="Parecidos com"></select>
+      <div class="visao" role="group" aria-label="Visão"><button type="button" data-visao="grande" title="Grade grande" aria-label="Grade grande"><svg class="icone" aria-hidden="true"><use href="#l-grid-2x2"/></svg></button><button type="button" data-visao="compacta" title="Grade compacta" aria-label="Grade compacta"><svg class="icone" aria-hidden="true"><use href="#l-grid-3x3"/></svg></button><button type="button" data-visao="tabela" title="Tabela" aria-label="Tabela"><svg class="icone" aria-hidden="true"><use href="#l-table"/></svg></button></div>
+    </div>
+  </div>
+  <div class="filtros" role="group" aria-label="Filtros"><select id="tipoCat" class="campo" aria-label="Filmes ou séries"><option value="Filme">Filmes<option value="Série">Séries</select><select class="campo" data-f="genero" aria-label="Gênero"></select><select class="campo" data-f="ano" aria-label="Ano"></select><select class="campo" data-f="nota" aria-label="Nota no IMDb"><option value="">Qualquer nota<option value="8">IMDb 8 ou mais<option value="7">IMDb 7 ou mais<option value="6">IMDb 6 ou mais</select><button type="button" class="botao fantasma p limpar" hidden><svg class="icone" aria-hidden="true"><use href="#l-x"/></svg>Limpar filtros</button></div>
+  <p class="dica" id="dicaCat" role="status"></p>
+  <div id="falhaCat" class="alerta" role="alert" hidden><span></span><button type="button" class="botao contorno p"><svg class="icone" aria-hidden="true"><use href="#l-rotate-cw"/></svg>Tentar de novo</button></div>
+  <div id="catalogo" aria-label="Catálogo">
+    <ul class="grade"></ul>
+    <table class="tabela" hidden></table>
+  </div>
+  <p id="maisCat" role="status"><i class="par"></i><span></span><button type="button" class="botao contorno p" hidden><svg class="icone" aria-hidden="true"><use href="#l-rotate-cw"/></svg>Tentar de novo</button></p>
+</main>
+</div>
+<p id="aviso" role="status"></p>
+<div id="menu" popover role="menu" aria-label="Adicionar em"><button type="button" role="menuitem" data-status="Quero ver"><svg class="icone" aria-hidden="true"><use href="#l-bookmark"/></svg>Quero ver</button><button type="button" role="menuitem" data-status="Assistindo"><svg class="icone" aria-hidden="true"><use href="#l-play"/></svg>Assistindo</button><button type="button" role="menuitem" data-status="Visto"><svg class="icone" aria-hidden="true"><use href="#l-star"/></svg>Já vimos, dar notas</button></div>
+
+<template id="modelo">
+  <li class="titulo">
+    <div class="capa"><div class="poster"></div></div>
+    <div class="legenda">
+      <h2><button class="abrir"></button></h2>
+      <p class="info"></p>
+      <div class="pe"><select class="status discreto"><option>Quero ver<option>Assistindo<option>Visto</select></div>
+    </div>
+  </li>
+</template>
+
+<dialog id="edicao" aria-labelledby="nomeFicha">
+  <form id="formEdicao" novalidate>
+    <button type="button" class="fechar" aria-label="Fechar"><svg class="icone" aria-hidden="true"><use href="#l-x"/></svg></button>
+    <div class="rolo">
+      <div class="ficha">
+        <div>
+          <div id="posterFicha" class="poster"></div>
+          <label class="rotulo status">Status<select class="campo" name="status"><option>Quero ver<option>Assistindo<option>Visto</select></label>
+        </div>
+        <div>
+          <h2 id="nomeFicha" tabindex="-1"></h2>
+          <p class="info"></p>
+          <p class="generos"></p>
+          <p class="descricao"></p>
+          <details><summary>Corrigir título ou tipo<svg class="icone" aria-hidden="true"><use href="#l-chevron-down"/></svg></summary>
+            <div class="dupla"><label class="rotulo">Título<input class="campo" name="titulo" maxlength="200"></label><label class="rotulo">Tipo<select class="campo" name="tipo"><option>Filme<option>Série</select></label></div>
+          </details>
+        </div>
+      </div>
+      <div class="palpites"></div>
+      <section class="mini"><header><h3>Parecidos</h3><button type="button" class="semelhantes">Ver todos<svg class="icone" aria-hidden="true"><use href="#l-chevron-right"/></svg></button></header><p role="status" hidden></p><ul></ul></section>
+    </div>
+    <div class="barra">
+      <p id="erroEdicao" class="alerta" role="alert" hidden></p>
+      <button type="button" class="botao fantasma apagar"><svg class="icone" aria-hidden="true"><use href="#l-trash-2"/></svg>Apagar da lista</button>
+      <button type="button" class="botao contorno cancelar">Cancelar</button>
+      <button class="botao padrao salvar"><svg class="icone" aria-hidden="true"><use href="#l-check"/></svg>Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirmar" role="alertdialog" aria-labelledby="certeza" aria-describedby="consequencia">
+  <h2 id="certeza"></h2>
+  <p id="consequencia">As notas e os comentários dos dois vão junto. Não dá para desfazer.</p>
+  <div><button class="botao contorno manter">Cancelar</button><button class="botao perigo confirmado"><svg class="icone" aria-hidden="true"><use href="#l-trash-2"/></svg>Apagar</button></div>
+</dialog>
+
+<dialog id="conta" closedby="any" aria-labelledby="tituloConta">
+  <div class="caras"></div>
+  <h2 id="tituloConta"></h2>
+  <p class="texto" role="status"></p>
+  <form id="entrar" novalidate>
+    <label class="rotulo">Código de convite<input class="campo" name="codigo" maxlength="300" autocomplete="off" spellcheck="false"></label>
+  </form>
+  <p class="alerta" role="alert" hidden></p>
+  <div class="acoes"><button type="button" class="botao fantasma largar">Sair deste perfil</button><button type="button" class="botao contorno depois"></button><button form="entrar" class="botao padrao">Entrar</button></div>
+</dialog>
+
+<template id="modeloSugestao">
+  <li class="titulo">
+    <div class="capa"><div class="poster"></div></div>
+    <div class="legenda">
+      <h2><button class="abrir"></button></h2>
+      <p class="info"></p>
+      <div class="pe"></div>
+    </div>
+  </li>
+</template>
+
+<dialog id="detalhe" aria-labelledby="nomeDetalhe">
+  <button type="button" class="fechar" aria-label="Fechar"><svg class="icone" aria-hidden="true"><use href="#l-x"/></svg></button>
+  <div class="rolo">
+    <div class="ficha">
+      <div class="poster"></div>
+      <div>
+        <h2 id="nomeDetalhe" tabindex="-1"></h2>
+        <p class="info"><span></span> <span class="imdb"></span></p>
+        <p class="generos"></p>
+        <p class="descricao" lang="en"></p>
+      </div>
+    </div>
+    <section class="mini"><header><h3>Parecidos</h3><button type="button" class="semelhantes">Ver todos<svg class="icone" aria-hidden="true"><use href="#l-chevron-right"/></svg></button></header><p role="status" hidden></p><ul></ul></section>
+  </div>
+  <div class="barra">
+    <p class="alerta" role="alert" hidden></p>
+    <button type="button" class="botao padrao direita somar"></button>
+  </div>
+</dialog>
+
+<dialog id="paleta" closedby="any" aria-label="Procurar filme ou série">
+  <form id="novo" role="search">
+    <div class="topo"><svg class="icone" aria-hidden="true"><use href="#l-search"/></svg><input id="texto" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Que filme ou série?" role="combobox" aria-label="Procurar filme ou série" aria-describedby="estado" aria-expanded="false" aria-controls="resultados" aria-autocomplete="list"><kbd>Esc</kbd></div>
+    <div id="painel" class="inicio">
+      <div id="achados">
+        <p id="estado" role="status" hidden></p>
+        <p id="erroBusca" class="alerta" role="alert" hidden></p>
+        <div id="ideias"><h3><span class="par"></span>Em alta agora</h3><ul class="minis"></ul></div>
+        <ul id="resultados" role="listbox" aria-label="Resultados"></ul>
+        <div id="manual" hidden><p></p><button type="button" class="botao contorno p" data-tipo="Filme"><svg class="icone" aria-hidden="true"><use href="#l-film"/></svg>É filme</button><button type="button" class="botao contorno p" data-tipo="Série"><svg class="icone" aria-hidden="true"><use href="#l-tv"/></svg>É série</button></div>
+      </div>
+      <div id="previa"></div>
+    </div>
+    <div class="teclas"><span><kbd>↑</kbd><kbd>↓</kbd>escolher</span><span><kbd>Enter</kbd>abrir</span><span><kbd>Ctrl K</kbd>procurar de qualquer tela</span></div>
+  </form>
+</dialog>
+
+<template id="modeloPalpite">
+  <fieldset class="palpite">
+    <div class="quem"><svg class="bicho" viewBox="0 0 32 32" aria-hidden="true"><use class="base"/><use class="cara"/></svg><span></span><b></b><button type="button" class="tirar"><svg class="icone" aria-hidden="true"><use href="#l-x"/></svg></button></div>
+    <input class="regua" type="range" min="0" max="10" step="0.500">
+    <textarea class="campo" maxlength="5000"></textarea>
+  </fieldset>
+</template>
+
+<script>
+const { invoke } = window.__TAURI__.core;
+const $ = s => document.querySelector(s);
+const num = n => n.toLocaleString('pt-BR', {maximumFractionDigits: 2});
+const simples = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const motivo = e => typeof e === 'string' ? e : 'Algo deu errado. Feche o app e abra de novo.';
+const media = i => {
+  const n = [i.nota_rato, i.nota_maeda].filter(x => x !== null);
+  return n.length ? n.reduce((a, b) => a + b) / n.length : null;
+};
+const PESSOAS = [
+  {id: 'rato', nome: 'rato', bicho: 'rato', de: 'do rato'},
+  {id: 'maeda', nome: 'maeda', bicho: 'coelho', de: 'da maeda'},
+];
+let itens = [], filtro = '', editando = null, notas = {};
+
+function el(tag, classe, texto) {
+  const e = document.createElement(tag);
+  if (classe) e.className = classe;
+  if (texto !== undefined) e.textContent = texto;
+  return e;
+}
+/** Rosto do bicho; de olhos fechados quando ainda não há nota. */
+/** A cara de cada bicho acompanha a nota. */
+const humor = n => n === null ? 'sono' : n >= 9 ? 'amor' : n >= 7 ? 'feliz' : n >= 5 ? 'olhos' : 'triste';
+function rosto(bicho, cara = 'olhos') {
+  const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg');
+  s.setAttribute('viewBox', '0 0 32 32');
+  s.setAttribute('class', 'bicho');
+  s.setAttribute('aria-hidden', 'true');
+  for (const u of ['#' + bicho, '#' + cara]) s.appendChild(document.createElementNS(NS, 'use')).setAttribute('href', u);
+  return s;
+}
+function avisar(e, msg) { e.textContent = msg; e.hidden = !msg; }
+const info = i => [i.tipo, i.ano].filter(Boolean).join(', ');
+const GENEROS = {Action: 'Ação', Adventure: 'Aventura', Animation: 'Animação', Biography: 'Biografia', Comedy: 'Comédia', Crime: 'Crime', Documentary: 'Documentário', Drama: 'Drama', Family: 'Família', Fantasy: 'Fantasia', History: 'História', Horror: 'Terror', Mystery: 'Mistério', Romance: 'Romance', 'Sci-Fi': 'Ficção científica', Sport: 'Esporte', Thriller: 'Suspense', War: 'Guerra', Western: 'Faroeste', 'Reality-TV': 'Reality', 'Talk-Show': 'Talk show', 'Game-Show': 'Game show', Music: 'Música', Musical: 'Musical', Short: 'Curta', News: 'Notícias'};
+const nomeGenero = g => GENEROS[g] ?? g;
+const generosDe = i => (i.generos ?? []).map(nomeGenero).join(', ');
+function icone(nome, classe = '') {
+  const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg');
+  s.setAttribute('class', 'icone ' + classe);
+  s.setAttribute('aria-hidden', 'true');
+  s.appendChild(document.createElementNS(NS, 'use')).setAttribute('href', '#l-' + nome);
+  return s;
+}
+function porInfo(e, i) { e.replaceChildren(icone(i.tipo === 'Filme' ? 'film' : 'tv'), info(i)); return e; }
+
+/** Pôster, ou um dos bichos no lugar quando ele falta ou não carrega. */
+function porPoster(caixa, url, par) {
+  const reserva = () => {
+    caixa.classList.add('sem');
+    const r = rosto(par ? 'rato' : 'coelho');
+    r.style.setProperty('--miolo', 'transparent');
+    caixa.replaceChildren(r);
+  };
+  caixa.classList.remove('sem');
+  if (!url) return reserva();
+  const img = new Image();
+  img.alt = ''; img.loading = 'lazy'; img.onerror = reserva; img.src = url;
+  caixa.replaceChildren(img);
+}
+
+const CAMPOS_FICHA = ['titulo', 'tipo', 'status', 'comentario_rato', 'comentario_maeda'];
+/** O Rust chama quando a lista muda por fora da tela; não mexe no que está sendo digitado. */
+async function atualizar() {
+  // Redesenhar fecharia o menu de status que estiver aberto.
+  if ($('select:open')) return setTimeout(atualizar, 1000);
+  await carregar();
+  const novo = editando && itens.find(i => i.id === editando.id), f = $('#formEdicao').elements;
+  if (!novo || !$('#edicao').open) return;
+  // Traz o que a outra pessoa mudou agora, menos onde já tem algo digitado aqui.
+  for (const c of CAMPOS_FICHA) if (f[c].value === editando[c]) f[c].value = novo[c];
+  for (const p of PESSOAS) if (notas['nota_' + p.id] === editando['nota_' + p.id]) pontuar(p.id, novo['nota_' + p.id]);
+  editando = novo;
+  mostrarTexto(novo);
+}
+async function carregar() { itens = await invoke('listar'); desenhar(); marcar(); verConexao(); }
+
+/* Barra lateral */
+const TITULOS = {'': ['Minha lista', 'olhos'], 'Quero ver': ['Quero ver', 'olhos'], Assistindo: ['Assistindo', 'oculos'], Visto: ['Vistos', 'feliz'],
+  populares: ['Populares', 'amor'], lancamentos: ['Lançamentos', 'oculos'], parecidos: ['Parecidos', 'feliz']};
+function marcarNav() {
+  for (const b of document.querySelectorAll('#lado nav button')) {
+    const esta = telaAtual === 'minha' ? b.dataset.filtro === filtro : b.dataset.aba === aba;
+    esta ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  }
+  for (const [tela, chave] of [['minha', filtro], ['descobrir', aba]]) {
+    const [nome, cara] = TITULOS[chave];
+    $(`#${tela} .cabeca .nome`).textContent = nome;
+    $(`#${tela} .cabeca .bichos`).replaceChildren(rosto('rato', cara), rosto('coelho', cara));
+  }
+}
+function desenharLado() {
+  const vendo = itens.filter(i => i.status === 'Assistindo').sort((a, b) => b.id - a.id).slice(0, 4);
+  $('#vendo').hidden = !vendo.length;
+  $('#vendo ul').replaceChildren(...vendo.map(i => {
+    const li = el('li'), b = el('button', 'linha-lado'), p = el('div', 'poster');
+    b.type = 'button';
+    porPoster(p, i.poster, i.id % 2 === 1);
+    b.append(p, el('span', '', i.titulo));
+    b.onclick = () => abrir(i);
+    li.append(b);
+    return li;
+  }));
+  $('#placar div').replaceChildren(...PESSOAS.map(p => {
+    const n = itens.map(i => i['nota_' + p.id]).filter(x => x !== null), m = n.length ? n.reduce((a, b) => a + b) / n.length : null;
+    const d = el('div', 'placar'), t = el('div', '', p.nome);
+    const s = el('small');
+    s.append(icone(p.bicho === 'rato' ? 'queijo' : 'carrot'), `${n.length} ${n.length === 1 ? 'nota' : 'notas'}`);
+    t.append(s);
+    d.append(rosto(p.bicho, humor(m)), t);
+    if (m !== null) d.append(el('b', '', m.toLocaleString('pt-BR', {maximumFractionDigits: 1})));
+    return d;
+  }));
+  const juntos = itens.filter(i => i.nota_rato !== null && i.nota_maeda !== null);
+  const dif = juntos.reduce((s, i) => s + Math.abs(i.nota_rato - i.nota_maeda), 0) / juntos.length;
+  $('#combina').textContent = !juntos.length ? '' : dif ? `Diferença média entre vocês: ${num(dif)}` : 'Até aqui, deram as mesmas notas.';
+}
+let sorteado = null;
+$('#sortear').onclick = () => {
+  const l = itens.filter(i => i.status === 'Quero ver'), outros = l.filter(i => i.id !== sorteado), de = outros.length ? outros : l;
+  if (!l.length) return contar('Não tem nada em Quero ver para sortear.');
+  const i = de[Math.floor(Math.random() * de.length)];
+  sorteado = i.id;
+  abrir(i);
+};
+
+/* Filtros */
+const filtros = {minha: {}, descobrir: {}};
+const passa = (i, f, nota) => (!f.tipo || i.tipo === f.tipo) && (!f.genero || (i.generos ?? []).includes(f.genero)) && (!f.ano || i.ano === Number(f.ano))
+  && (!f.nota || (f.nota === 'sem' ? nota === null : nota !== null && nota >= Number(f.nota)));
+/** Troca as opções só quando mudam e mantém a escolhida. */
+function opcoes(s, todos, pares) {
+  if (s.value && !pares.some(([v]) => v === s.value)) pares.push([s.value, s.dataset.f === 'genero' ? nomeGenero(s.value) : s.value]);
+  const chave = pares.join();
+  if (s.chave === chave) return;
+  s.chave = chave;
+  const v = s.value;
+  s.replaceChildren(new Option(todos, ''), ...pares.map(([valor, nome]) => new Option(nome, valor)));
+  s.value = v;
+}
+function marcarFiltros(tela) {
+  let algum = false;
+  for (const s of document.querySelectorAll(`#${tela} [data-f]`)) { s.classList.toggle('ligado', !!s.value); algum ||= !!s.value; }
+  $(`#${tela} .limpar`).hidden = !algum;
+  return algum;
+}
+for (const tela of ['minha', 'descobrir']) {
+  const mudou = () => {
+    for (const s of document.querySelectorAll(`#${tela} [data-f]`)) filtros[tela][s.dataset.f] = s.value;
+    tela === 'minha' ? desenhar() : mostrarCatalogo();
+  };
+  for (const s of document.querySelectorAll(`#${tela} [data-f]`)) s.onchange = mudou;
+  $(`#${tela} .limpar`).onclick = () => {
+    for (const s of document.querySelectorAll(`#${tela} [data-f]`)) s.value = '';
+    mudou();
+    $(`#${tela} [data-f]`).focus();
+  };
+}
+
+function desenhar() {
+  for (const b of document.querySelectorAll('[data-filtro]')) b.querySelector('span').textContent = itens.filter(i => !b.dataset.filtro || i.status === b.dataset.filtro).length;
+  marcarNav();
+  desenharLado();
+  opcoes($('#minha [data-f=genero]'), 'Todos os gêneros', [...new Set(itens.flatMap(i => i.generos))].map(g => [g, nomeGenero(g)]).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')));
+  opcoes($('#minha [data-f=ano]'), 'Qualquer ano', [...new Set(itens.map(i => i.ano).filter(Boolean))].sort((a, b) => b - a).map(a => [String(a), a]));
+  const comFiltro = marcarFiltros('minha');
+  const busca = simples($('#busca').value.trim());
+  const ordens = {
+    novos: (a, b) => b.id - a.id,
+    media: (a, b) => (media(b) ?? -1) - (media(a) ?? -1) || b.id - a.id,
+    az: (a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR'),
+  };
+  const vistos = itens.filter(i => (!filtro || i.status === filtro) && simples(i.titulo).includes(busca) && passa(i, filtros.minha, media(i))).sort(ordens[$('#ordem').value]);
+  // Redesenhar troca os elementos; devolve o foco do teclado para o mesmo controle.
+  const foco = document.activeElement, linha = foco.closest('#quadro [data-id]'), tabela = visoes.minha === 'tabela';
+  $('#lista').classList.toggle('compacta', visoes.minha === 'compacta');
+  $('#lista').replaceChildren(...tabela ? [] : vistos.map(cartaz));
+  $('#tabela').hidden = !tabela || !vistos.length;
+  $('#ordem').hidden = tabela; // na tabela, quem ordena é o cabeçalho
+  if (tabela) montarTabela($('#tabela'), 'minha', COLUNAS_LISTA, vistos, abrir); else $('#tabela').replaceChildren();
+  if (linha) (document.querySelector(`#quadro [data-id="${linha.dataset.id}"] .${foco.classList[0]}`) ?? $('#lado [aria-current]')).focus();
+
+  $('#vazio').hidden = vistos.length > 0;
+  $('#vazio h2').textContent = itens.length ? 'Nada por aqui' : 'A lista está vazia';
+  $('#vazio p').textContent = !itens.length ? 'Procure o primeiro título na busca do alto.'
+    : busca ? 'Nenhum título da lista tem esse nome. Para um título novo, use a busca do alto.' : comFiltro ? 'Nenhum título da lista passa nesses filtros.' : 'Nenhum título com esse status ainda.';
+}
+
+function ligarStatus(st, i) {
+  st.value = i.status;
+  st.setAttribute('aria-label', 'Status de ' + i.titulo);
+  st.onchange = async () => {
+    try { await invoke('salvar', {item: {...i, status: st.value}, antes: i}); await carregar(); avisar($('#erro'), ''); }
+    catch (e) { st.value = i.status; avisar($('#erro'), motivo(e)); }
+  };
+}
+
+/* Visões */
+const visoes = {minha: localStorage.getItem('visao-minha') ?? 'grande', descobrir: localStorage.getItem('visao-descobrir') ?? 'grande'};
+const ordemTabela = {minha: {}, descobrir: {}};
+function marcarVisao(tela) {
+  for (const b of document.querySelectorAll(`#${tela} [data-visao]`)) b.setAttribute('aria-pressed', b.dataset.visao === visoes[tela]);
+}
+for (const tela of ['minha', 'descobrir']) {
+  marcarVisao(tela);
+  for (const b of document.querySelectorAll(`#${tela} [data-visao]`)) b.onclick = () => {
+    localStorage.setItem('visao-' + tela, visoes[tela] = b.dataset.visao);
+    marcarVisao(tela);
+    tela === 'minha' ? desenhar() : desenharCatalogo();
+  };
+}
+function linhaTabela(colunas, i, k, aoAbrir) {
+  const l = el('tr');
+  if (i.id) l.dataset.id = i.id;
+  for (const c of colunas) {
+    const td = el('td', c.classe);
+    td.append(c.celula(i, k) ?? '');
+    l.append(td);
+  }
+  l.onclick = e => { if (!e.target.closest('select,.somar')) aoAbrir(i, k); };
+  return l;
+}
+/** Cada coluna: {id, nome, valor(item), celula(item, k), classe?, bicho?}. Quem não tem valor fica sempre no fim. */
+function montarTabela(t, tela, colunas, linhas, aoAbrir, quantas = Infinity) {
+  const ordem = ordemTabela[tela], por = colunas.find(c => c.id === ordem.por), focada = document.activeElement.closest?.('[data-coluna]')?.dataset.coluna;
+  if (por) linhas = [...linhas].sort((a, b) => {
+    const x = por.valor(a), y = por.valor(b);
+    if (x === null || y === null) return (x === null) - (y === null);
+    return ordem.sentido * (typeof x === 'string' ? x.localeCompare(y, 'pt-BR') : x - y);
+  });
+  const cabeca = el('thead'), corpo = el('tbody'), tr = el('tr');
+  for (const c of colunas) {
+    const th = el('th', c.classe);
+    th.scope = 'col';
+    if (c.valor) {
+      const b = el('button');
+      b.type = 'button';
+      b.dataset.coluna = c.id;
+      if (c.bicho) b.append(rosto(c.bicho));
+      b.append(el('span', '', c.nome));
+      b.ariaLabel = c.nome;
+      if (c === por) {
+        th.setAttribute('aria-sort', ordem.sentido > 0 ? 'ascending' : 'descending');
+        b.append(icone(ordem.sentido > 0 ? 'arrow-up' : 'arrow-down'));
+      }
+      b.onclick = () => {
+        // Número começa do maior; texto, do A.
+        ordem.sentido = c === por ? -ordem.sentido : c.classe?.includes('num') ? -1 : 1;
+        ordem.por = c.id;
+        tela === 'minha' ? desenhar() : desenharCatalogo();
+      };
+      th.append(b);
+    } else th.ariaLabel = c.nome;
+    tr.append(th);
+  }
+  cabeca.append(tr);
+  corpo.append(...linhas.slice(0, quantas).map((i, k) => linhaTabela(colunas, i, k, aoAbrir)));
+  t.replaceChildren(cabeca, corpo);
+  if (focada) t.querySelector(`[data-coluna="${focada}"]`)?.focus();
+}
+const celulaNome = (titulo, poster, par) => {
+  const d = el('div', 'nome'), p = el('div', 'poster'), b = el('button', 'abrir', titulo);
+  b.type = 'button';
+  porPoster(p, poster, par);
+  d.append(p, b);
+  return d;
+};
+const negrito = n => n === null ? '' : el('b', '', num(n));
+const COLUNAS_LISTA = [
+  {id: 'titulo', nome: 'Título', valor: i => i.titulo, celula: i => celulaNome(i.titulo, i.poster, i.id % 2 === 1)},
+  {id: 'tipo', nome: 'Tipo', classe: 'extra', valor: i => i.tipo, celula: i => i.tipo},
+  {id: 'ano', nome: 'Ano', classe: 'num extra', valor: i => i.ano, celula: i => i.ano},
+  {id: 'status', nome: 'Status', valor: i => ['Assistindo', 'Quero ver', 'Visto'].indexOf(i.status), celula: i => {
+    const st = $('#modelo').content.querySelector('.status').cloneNode(true);
+    ligarStatus(st, i);
+    return st;
+  }},
+  ...PESSOAS.map(p => ({id: p.id, nome: p.nome, bicho: p.bicho, classe: 'num', valor: i => i['nota_' + p.id], celula: i => negrito(i['nota_' + p.id])})),
+  {id: 'media', nome: 'Média', classe: 'num destaque', valor: media, celula: i => negrito(media(i))},
+];
+
+function cartaz(i) {
+  const li = $('#modelo').content.cloneNode(true).firstElementChild, q = s => li.querySelector(s);
+  li.dataset.id = i.id;
+  porPoster(q('.poster'), i.poster, i.id % 2 === 1);
+  q('.abrir').textContent = i.titulo;
+  q('.abrir').onclick = () => abrir(i);
+  porInfo(q('.info'), i);
+  ligarStatus(q('.status'), i);
+  const m = media(i);
+  if (m !== null) {
+    const b = el('div', 'selo');
+    b.append(icone('star'), num(m));
+    b.setAttribute('role', 'img');
+    b.setAttribute('aria-label', 'Média ' + num(m));
+    q('.capa').append(b);
+  }
+  if (i.comentario_rato || i.comentario_maeda) {
+    const falas = el('div', 'falas');
+    for (const p of PESSOAS) {
+      const nota = i['nota_' + p.id], texto = i['comentario_' + p.id];
+      if (nota === null && !texto) continue;
+      const d = el('div', 'fala'), h = el('h3');
+      h.append(rosto(p.bicho, humor(nota)), p.nome);
+      if (nota !== null) h.append(el('b', '', num(nota)));
+      d.append(h);
+      if (texto) d.append(el('p', '', texto));
+      falas.append(d);
+    }
+    const n = falas.querySelectorAll('p').length, b = el('div', 'balao');
+    b.setAttribute('role', 'img');
+    b.setAttribute('aria-label', n === 1 ? '1 comentário' : `${n} comentários`);
+    b.append(icone('message-circle'), String(n));
+    q('.capa').append(b, falas);
+  }
+  if (m !== null) {
+    const notas = el('div', 'notas');
+    for (const p of PESSOAS) {
+      const nota = i['nota_' + p.id], n = el('span', nota === null ? 'sem' : '');
+      n.title = `${p.nome}: ${nota === null ? 'sem nota' : num(nota)}`;
+      n.setAttribute('role', 'img');
+      n.setAttribute('aria-label', n.title);
+      n.append(rosto(p.bicho, humor(nota)), nota === null ? '–' : num(nota));
+      notas.append(n);
+    }
+    q('.info').after(notas);
+  }
+  return li;
+}
+
+/* Ficha */
+/* Barra da janela */
+const janela = window.__TAURI__.window.getCurrentWindow();
+$('.min').onclick = () => janela.minimize();
+$('.max').onclick = () => janela.toggleMaximize();
+$('.sair').onclick = () => janela.close();
+const verTamanho = async () => {
+  const cheia = await janela.isMaximized(), b = $('.max');
+  b.classList.toggle('cheia', cheia);
+  b.title = b.ariaLabel = cheia ? 'Restaurar' : 'Maximizar';
+};
+addEventListener('resize', verTamanho);
+verTamanho();
+// Com um modal aberto o resto da página não recebe cliques; a barra precisa continuar valendo.
+for (const tipo of ['pointerdown', 'click']) document.addEventListener(tipo, e => {
+  if (!e.target.matches?.('dialog') || e.button) return;
+  const dentro = r => e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom;
+  if (dentro(e.target.getBoundingClientRect()) || !dentro($('header').getBoundingClientRect())) return;
+  e.stopPropagation();
+  const b = [...document.querySelectorAll('.janela button')].find(b => dentro(b.getBoundingClientRect()));
+  if (tipo === 'click') b?.click();
+  else if (!b) janela.startDragging();
+}, true);
+/** Clique fora fecha a janela de cima. Tem que começar e terminar fora: arrastar uma seleção de texto para fora não conta. */
+let comecouFora = null;
+const cliqueFora = e => {
+  const d = e.target, r = d.matches?.('#edicao,#detalhe,#confirmar') && !e.button && d.getBoundingClientRect();
+  return r && (e.clientX < r.left || e.clientX >= r.right || e.clientY < r.top || e.clientY >= r.bottom) ? d : null;
+};
+// Com um menu ou select aberto, o clique fora fecha só ele.
+document.addEventListener('pointerdown', e => { comecouFora = $('select:open,:popover-open') ? null : cliqueFora(e); }, true);
+document.addEventListener('click', e => {
+  const d = cliqueFora(e);
+  if (!d || d !== comecouFora) return;
+  if (d.id === 'edicao' && fichaMudou()) gravarFicha(`“${editando.titulo}” foi salvo.`); else d.close();
+});
+
+for (const p of PESSOAS) {
+  const f = $('#modeloPalpite').content.cloneNode(true).firstElementChild, q = s => f.querySelector(s);
+  const r = q('input'), t = q('textarea');
+  f.id = 'palpite-' + p.id;
+  q('.base').setAttribute('href', '#' + p.bicho);
+  q('.quem span').textContent = p.nome;
+  r.setAttribute('aria-label', 'Nota ' + p.de);
+  t.name = 'comentario_' + p.id;
+  t.placeholder = t.ariaLabel = 'Comentário ' + p.de;
+  // "click" e Home cobrem o zero: o valor inicial já é 0 e não dispara "input".
+  r.oninput = r.onclick = () => pontuar(p.id, Number(r.value));
+  r.onkeydown = e => { if (e.key === 'Home') pontuar(p.id, 0); };
+  q('.tirar').ariaLabel = 'Tirar nota ' + p.de;
+  q('.tirar').onclick = () => { pontuar(p.id, null); r.focus(); };
+  $('.palpites').append(f);
+}
+function pontuar(id, n) {
+  notas['nota_' + id] = n;
+  const f = $('#palpite-' + id), r = f.querySelector('input');
+  // Nota fora dos meios pontos continua valendo até alguém mexer na régua.
+  r.value = n ?? 0;
+  r.setAttribute('aria-valuetext', n === null ? 'Sem nota' : num(n));
+  r.style.setProperty('--v', (n ?? 0) / 10);
+  r.classList.toggle('sem', n === null);
+  f.querySelector('b').textContent = n === null ? 'Sem nota' : num(n);
+  f.querySelector('b').classList.toggle('sem', n === null);
+  f.querySelector('.tirar').hidden = n === null || !minha(id);
+  f.querySelector('.cara').setAttribute('href', '#' + humor(n));
+}
+
+/* Perfil e conexão */
+let conta = {disponivel: false, perfil: null, situacao: 'conectando', pendentes: 0, erro: ''};
+/** Sem perfil, o app é dos dois no mesmo PC e todo mundo mexe em tudo. */
+const minha = id => !conta.perfil || conta.perfil === id;
+const quantas = n => n === 1 ? '1 mudança' : `${n} mudanças`;
+async function verConexao() {
+  const antes = conta;
+  try { conta = await invoke('conexao'); } catch { return; } // o erro de leitura já aparece na lista
+  for (const p of PESSOAS) {
+    const f = $('#palpite-' + p.id), t = f.querySelector('textarea');
+    f.classList.toggle('alheia', !minha(p.id));
+    f.querySelector('input').disabled = t.readOnly = !minha(p.id);
+    t.placeholder = minha(p.id) ? 'Comentário ' + p.de : `Sem comentário ${p.de}`;
+    if (antes.perfil !== conta.perfil && $('#edicao').open) pontuar(p.id, notas['nota_' + p.id]);
+  }
+  const eu = PESSOAS.find(p => p.id === conta.perfil), fora = eu && conta.situacao !== 'ligado', b = $('#conexao');
+  const curto = !eu ? 'Conectar' : {sem_internet: 'Sem conexão', recusado: 'Código vencido', espera: 'Esperando o rato', conectando: 'Conectando…'}[conta.situacao]
+    ?? (conta.pendentes ? 'Enviando…' : eu.nome);
+  b.title = b.ariaLabel = eu && curto !== eu.nome ? `${eu.nome}: ${curto}` : curto;
+  b.hidden = !conta.disponivel;
+  b.classList.toggle('fora', !!fora && conta.situacao !== 'conectando');
+  b.replaceChildren(eu ? rosto(eu.bicho) : icone('cloud'), ...fora && conta.situacao !== 'conectando' ? [icone('cloud-off')] : [], el('span', '', curto));
+  if ($('#conta').open) mostrarConta();
+}
+function mostrarConta() {
+  const d = $('#conta'), q = s => d.querySelector(s), eu = PESSOAS.find(p => p.id === conta.perfil), pedir = !eu || conta.situacao === 'recusado';
+  q('.caras').replaceChildren(...eu ? [rosto(eu.bicho, conta.situacao === 'ligado' ? 'feliz' : 'sono')] : [rosto('rato', 'oculos'), rosto('coelho', 'oculos')]);
+  q('h2').textContent = pedir ? eu ? 'Esse código não vale mais' : 'Entrar no Ratoflix' : `Você é ${eu.nome}`;
+  const n = conta.pendentes;
+  q('.texto').textContent = !eu ? 'Com o código de convite, a lista fica igual nos dois PCs e cada um dá as próprias notas.' : {
+    recusado: `Peça um novo e digite aqui. ${n ? `${quantas(n)} esperando para enviar.` : ''}`,
+    sem_internet: `Sem conexão. O que você mudar fica guardado e vai quando a internet voltar.${n ? ` ${quantas(n)} esperando.` : ''}`,
+    espera: 'Conectado, mas a lista ainda não subiu. Ela aparece quando o rato entrar.',
+    conectando: 'Conectando…',
+    ligado: n ? `Enviando ${quantas(n)}…` : 'Conectado. Tudo igual nos dois PCs.',
+  }[conta.situacao];
+  if (conta.erro) avisar(q('.alerta'), conta.erro);
+  $('#entrar').hidden = q('[form=entrar]').hidden = !pedir;
+  q('.largar').hidden = !eu;
+  q('.depois').textContent = eu ? 'Fechar' : 'Agora não';
+}
+function abrirConta() {
+  avisar($('#conta .alerta'), '');
+  mostrarConta();
+  $('#conta').showModal();
+}
+$('#conexao').onclick = abrirConta;
+
+/* Atualização */
+function mostrarAtualizar(texto, dica = texto) {
+  const b = $('#atualizar');
+  b.title = b.ariaLabel = dica;
+  b.replaceChildren(icone('arrow-down'), el('span', '', texto));
+  b.hidden = false;
+}
+async function procurarNovidade() {
+  if ($('#atualizar').disabled) return;
+  const v = await invoke('novidade');
+  if (v) mostrarAtualizar('Atualizar', `Instalar a versão ${v} e reabrir`);
+}
+$('#atualizar').onclick = async () => {
+  const b = $('#atualizar');
+  b.disabled = true;
+  mostrarAtualizar('Baixando…');
+  try { await invoke('atualizar'); } // o app fecha e volta sozinho
+  catch (e) { contar(motivo(e)); mostrarAtualizar('Atualizar'); }
+  b.disabled = false;
+};
+procurarNovidade();
+setInterval(procurarNovidade, 3 * 60 * 60 * 1000);
+$('#conta .depois').onclick = () => $('#conta').close();
+$('#conta .largar').onclick = async () => {
+  try { await invoke('desconectar'); avisar($('#conta .alerta'), ''); } catch (e) { avisar($('#conta .alerta'), motivo(e)); }
+  await verConexao();
+};
+$('#entrar').onsubmit = async e => {
+  e.preventDefault();
+  const campo = e.target.elements.codigo, b = $('#conta [form=entrar]');
+  if (b.disabled) return;
+  b.disabled = true;
+  b.textContent = 'Entrando…';
+  avisar($('#conta .alerta'), '');
+  try {
+    const perfil = await invoke('conectar', {codigo: campo.value});
+    campo.value = '';
+    $('#conta').close();
+    contar(`Pronto, você entrou como ${perfil}.`);
+  } catch (erro) { avisar($('#conta .alerta'), motivo(erro)); }
+  b.disabled = false;
+  b.textContent = 'Entrar';
+  await verConexao();
+};
+
+function mostrarTexto(i) {
+  $('#nomeFicha').textContent = i.titulo;
+  $('#nomeFicha').classList.toggle('longo', i.titulo.length > 60);
+  avisar($('#edicao .generos'), generosDe(i));
+  avisar($('#edicao .descricao'), i.descricao);
+}
+function abrir(i) {
+  editando = i;
+  const f = $('#formEdicao');
+  for (const c of CAMPOS_FICHA) f.elements[c].value = i[c];
+  for (const p of PESSOAS) pontuar(p.id, i['nota_' + p.id]);
+  porPoster($('#posterFicha'), i.poster, i.id % 2 === 1);
+  mostrarTexto(i);
+  porInfo($('.ficha .info'), i);
+  $('details').open = false;
+  miniCatalogo($('#edicao'), i);
+  avisar($('#erroEdicao'), '');
+  $('#edicao').showModal();
+  $('#edicao .rolo').scrollTop = 0;
+  $('#nomeFicha').focus();
+}
+/** Grava e só fecha a ficha se deu certo; o texto digitado fica na tela se falhar. */
+async function gravar(botao, comando, args, feito) {
+  if (botao.disabled) return false;
+  botao.disabled = true;
+  let ok = false;
+  try {
+    await invoke(comando, args);
+    ok = true;
+    $('#confirmar').close();
+    $('#edicao').close();
+    if (feito) contar(feito);
+    avisar($('#erro'), '');
+    await carregar().catch(e => avisar($('#erro'), motivo(e)));
+  } catch (e) { $('#confirmar').close(); avisar($('#erroEdicao'), motivo(e)); }
+  botao.disabled = false;
+  return ok;
+}
+const daFicha = () => ({...editando, ...Object.fromEntries(new FormData($('#formEdicao'))), ...notas});
+const fichaMudou = () => { const f = daFicha(); return Object.keys(f).some(k => f[k] !== editando[k]); };
+const gravarFicha = feito => gravar($('.salvar'), 'salvar', {item: daFicha(), antes: editando}, feito);
+const salvarFicha = () => gravarFicha();
+$('#formEdicao').onsubmit = e => { e.preventDefault(); salvarFicha(); };
+$('.apagar').onclick = () => {
+  $('#certeza').textContent = `Apagar “${editando.titulo}”?`;
+  $('#confirmar').showModal();
+};
+$('.manter').onclick = () => $('#confirmar').close();
+$('.confirmado').onclick = e => gravar(e.target, 'apagar', {id: editando.id}, `“${editando.titulo}” saiu da lista.`);
+$('.cancelar').onclick = $('#edicao .fechar').onclick = () => $('#edicao').close();
+// Salva antes de sair da ficha, para não perder o que foi digitado.
+$('#edicao .semelhantes').onclick = async () => { const t = editando; if (await salvarFicha()) verParecidos(t); };
+
+/* Procurar e adicionar */
+const texto = $('#texto'), painel = $('#painel'), paleta = $('#paleta');
+let pedido = 0, espera, ocupado = false, achados = [], ativo = -1;
+const rato = {onde: ''};
+document.addEventListener('mousemove', e => { if (!e.target.closest?.('#resultados')) rato.onde = e.screenX + ',' + e.screenY; });
+
+function abrirBusca() {
+  if ($('dialog[open]')) return;
+  paleta.showModal();
+  texto.focus();
+  texto.select();
+  if (!$('#ideias li')) mostrarIdeias();
+}
+function fecharBusca() { texto.value = ''; texto.oninput(); paleta.close(); }
+$('#abrirBusca').onclick = abrirBusca;
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    paleta.open && !$('dialog[open]:not(#paleta)') ? paleta.close() : abrirBusca();
+  }
+});
+/** Enquanto nada foi digitado, a busca mostra o que está em alta. */
+async function mostrarIdeias() {
+  $('#ideias .par').replaceChildren(rosto('rato', 'oculos'), rosto('coelho', 'oculos'));
+  const l = $('#ideias ul');
+  l.replaceChildren(...Array.from({length: 12}, ossoMini));
+  try {
+    const r = await invoke('catalogo', {filtro: {qual: 'populares', tipo: 'Filme', genero: null, ano: null}, hoje: new Date().toLocaleDateString('sv'), parte: 0});
+    l.replaceChildren(...r.itens.slice(0, 14).map((x, k) => miniPoster(x, k, () => abrirAchado(x))));
+  } catch { l.replaceChildren(); }
+  $('#ideias h3').hidden = !l.children.length;
+}
+
+texto.oninput = () => {
+  clearTimeout(espera);
+  const t = texto.value.trim(), meu = ++pedido;
+  painel.classList.toggle('inicio', !t);
+  $('#manual').hidden = !t;
+  avisar($('#erroBusca'), '');
+  $('#manual p').textContent = `Não achou? Adicione “${t}” sem pôster.`;
+  if (t.length < 2) { mostrarAchados([]); return avisar($('#estado'), ''); }
+  avisar($('#estado'), 'Procurando…');
+  if (!achados.length) $('#resultados').replaceChildren(...Array.from({length: 5}, ossos));
+  espera = setTimeout(async () => {
+    try {
+      const r = await invoke('buscar', {texto: t});
+      if (meu !== pedido) return;
+      mostrarAchados(r);
+      avisar($('#estado'), r.length ? `${r.length} ${r.length === 1 ? 'resultado' : 'resultados'}` : `Nada com o nome “${t}”.`);
+    } catch (e) {
+      if (meu !== pedido) return;
+      mostrarAchados([]);
+      avisar($('#estado'), '');
+      avisar($('#erroBusca'), motivo(e));
+    }
+  }, 300);
+};
+function mostrarAchados(r) {
+  achados = r;
+  ativo = -1;
+  $('#resultados').replaceChildren(...r.map(resultado));
+  $('#achados').scrollTop = 0;
+  texto.setAttribute('aria-expanded', r.length > 0);
+  escolher(r.length ? 0 : -1);
+}
+/** O foco fica no campo; as setas e o mouse mudam o escolhido, que aparece na prévia. */
+function escolher(k, rolar) {
+  if (k === ativo && k >= 0) return;
+  ativo = k;
+  const l = [...document.querySelectorAll('#resultados button')];
+  l.forEach((b, i) => { b.classList.toggle('ativo', i === k); b.setAttribute('aria-selected', i === k); });
+  if (k < 0) texto.removeAttribute('aria-activedescendant'); else texto.setAttribute('aria-activedescendant', l[k].id);
+  if (rolar) l[k]?.scrollIntoView({block: 'nearest'});
+  mostrarPrevia(achados[k]);
+}
+let esperaPrevia;
+function mostrarPrevia(r) {
+  clearTimeout(esperaPrevia);
+  const c = $('#previa');
+  if (!r) {
+    const v = el('div', 'vago'), par = el('div', 'par');
+    par.append(rosto('rato', 'sono'), rosto('coelho', 'sono'));
+    v.append(par, el('p', '', 'Os detalhes aparecem aqui.'));
+    return c.replaceChildren(v);
+  }
+  const meu = itens.find(i => i.imdb_id === r.imdb_id), poster = el('div', 'poster'), linha = porInfo(el('p', 'info'), r), botoes = el('div', 'botoes');
+  porPoster(poster, r.poster_url, false);
+  if (Number(r.nota)) { const n = el('span', 'imdb'); n.append(icone('star'), `IMDb ${num(Number(r.nota))}`); linha.append(n); }
+  const ver = el('button', 'botao contorno', meu ? 'Abrir a ficha' : 'Ver detalhes');
+  ver.type = 'button';
+  ver.onclick = () => abrirAchado(r);
+  botoes.append(ver);
+  if (!meu) { const b = botaoSomar(r); b.className = 'botao padrao somar'; botoes.append(b); }
+  c.replaceChildren(poster, el('h3', '', meu?.titulo ?? r.titulo), linha, el('p', 'generos', generosDe(r)), el('p', 'descricao', r.descricao || (r.completo ? 'Sem sinopse por enquanto.' : 'Buscando a sinopse…')), botoes);
+  c.scrollTop = 0;
+  marcar();
+  // Espera a seta parar antes de ir à internet.
+  if (!r.completo) esperaPrevia = setTimeout(async () => { await buscarDetalhes(r); r.completo = true; if (achados[ativo] === r) mostrarPrevia(r); }, 150);
+}
+/** Quem já está na lista abre a própria ficha, com as notas. */
+function abrirAchado(r) { const meu = itens.find(i => i.imdb_id === r.imdb_id); meu ? abrir(meu) : detalhar(r, 0); }
+const ossoMini = () => { const li = el('li'); li.append(el('div', 'poster osso')); return li; };
+function miniPoster(x, k, aoClicar) {
+  const li = el('li'), b = el('button'), poster = el('div', 'poster');
+  b.type = 'button';
+  porPoster(poster, x.poster_url, k % 2 === 1);
+  b.append(poster, el('span', '', x.titulo));
+  b.onclick = aoClicar;
+  li.append(b);
+  return li;
+}
+
+function ossos() {
+  const li = el('li', 'linha-osso'), linhas = el('span');
+  li.ariaHidden = 'true';
+  linhas.append(el('div', 'osso'), el('div', 'osso'));
+  li.append(el('div', 'poster osso'), linhas);
+  return li;
+}
+function marcarResultado(b, acao = b.querySelector('.acao')) {
+  const ja = itens.some(i => i.imdb_id === b.dataset.imdb);
+  acao.replaceChildren(...ja ? [icone('check'), 'Na lista'] : []);
+}
+function resultado(r, k) {
+  const li = el('li'), b = el('button'), poster = el('div', 'poster'), meio = el('span'), acao = el('span', 'acao');
+  b.type = 'button';
+  porPoster(poster, r.poster_url, false);
+  meio.append(el('strong', '', r.titulo), porInfo(el('small'), r));
+  if (r.elenco) meio.append(el('small', '', r.elenco));
+  b.dataset.imdb = r.imdb_id;
+  marcarResultado(b, acao);
+  li.role = 'presentation';
+  b.role = 'option';
+  b.id = 'achado-' + k;
+  b.tabIndex = -1;
+  // Só vale mouse que andou: a lista também passa por baixo dele parado, e aí quem manda são as setas.
+  b.onmousemove = e => { const onde = e.screenX + ',' + e.screenY; if (onde !== rato.onde) { if (rato.onde) escolher(k); rato.onde = onde; } };
+  b.onclick = () => abrirAchado(r);
+  b.append(poster, meio, acao);
+  li.append(b);
+  return li;
+}
+
+async function adicionar(comando, args, andamento) {
+  ocupado = texto.readOnly = true;
+  painel.setAttribute('aria-busy', 'true');
+  avisar($('#erroBusca'), '');
+  avisar($('#estado'), andamento);
+  let ok = false;
+  try {
+    const novo = await invoke(comando, args);
+    ok = true;
+    fecharBusca();
+    filtro = ''; $('#busca').value = '';
+    await carregar().catch(e => avisar($('#erro'), motivo(e)));
+    entrou(novo);
+    if (novo.status === 'Visto') darNotas(novo.id);
+  } catch (e) { avisar($('#estado'), ''); avisar($('#erroBusca'), motivo(e)); }
+  ocupado = texto.readOnly = false;
+  painel.removeAttribute('aria-busy');
+  return ok;
+}
+let sumir;
+function contar(msg) {
+  clearTimeout(sumir);
+  $('#aviso').textContent = msg;
+  sumir = setTimeout(() => $('#aviso').textContent = '', 6000);
+}
+for (const b of document.querySelectorAll('#manual button')) b.onclick = () => ocupado || escolherStatus(b, status => adicionar('salvar', {item: {id: 0, titulo: texto.value.trim(), tipo: b.dataset.tipo, status, nota_rato: null, nota_maeda: null,
+    comentario_rato: '', comentario_maeda: '', imdb_id: null, ano: null, descricao: '', poster: null}}, 'Adicionando…'));
+
+$('#novo').onsubmit = e => { e.preventDefault(); if (achados[ativo]) abrirAchado(achados[ativo]); };
+texto.onkeydown = e => {
+  const passo = {ArrowDown: 1, ArrowUp: -1}[e.key];
+  if (!passo || !achados.length) return;
+  e.preventDefault();
+  escolher((ativo + passo + achados.length) % achados.length, true);
+};
+
+for (const b of document.querySelectorAll('[data-filtro]')) b.onclick = () => { filtro = b.dataset.filtro; irPara('minha'); desenhar(); };
+$('#busca').oninput = $('#ordem').onchange = desenhar;
+
+/* Menu do Adicionar: em que lista entra */
+const menu = $('#menu');
+function escolherStatus(botao, feito) {
+  // Fora do modal aberto o menu não receberia cliques.
+  (botao.closest('dialog') ?? document.body).append(menu);
+  menu.showPopover();
+  const r = botao.getBoundingClientRect(), m = menu.getBoundingClientRect();
+  menu.style.left = Math.max(8, Math.min(r.left, innerWidth - m.width - 8)) + 'px';
+  menu.style.top = (r.bottom + 4 + m.height > innerHeight - 8 ? Math.max(8, r.top - m.height - 4) : r.bottom + 4) + 'px';
+  for (const b of menu.children) b.onclick = () => { menu.hidePopover(); feito(b.dataset.status); };
+  menu.firstElementChild.focus();
+}
+menu.onkeydown = e => {
+  const passo = {ArrowDown: 1, ArrowUp: -1}[e.key], l = [...menu.children];
+  if (!passo) return;
+  e.preventDefault();
+  e.stopPropagation();
+  l.at((l.indexOf(document.activeElement) + passo) % l.length).focus();
+};
+document.addEventListener('scroll', () => { if (menu.matches(':popover-open')) menu.hidePopover(); }, true);
+const entrou = i => contar(`“${i.titulo}” entrou em ${i.status === 'Visto' ? 'Vistos' : i.status}.`);
+/** Abre a ficha de quem acabou de entrar, já nas notas. */
+function darNotas(id) {
+  const i = itens.find(i => i.id === id);
+  if (!i) return;
+  abrir(i);
+  $('.palpites').scrollIntoView({block: 'center'});
+  $('.palpites input:enabled').focus({preventScroll: true});
+}
+
+/* Descobrir */
+let sugestoes = [], aba = 'populares', base = null, pedidoCat = 0, detalhado = null;
+const somando = new Set(), naLista = id => itens.some(i => i.imdb_id === id);
+
+const posicao = {};
+let telaAtual = 'minha';
+function irPara(tela) {
+  if (tela === telaAtual) { $('#rolagem').scrollTop = 0; if (tela === 'descobrir') mostrarCatalogo(); return; }
+  posicao[telaAtual] = $('#rolagem').scrollTop;
+  telaAtual = tela;
+  $('#minha').hidden = tela !== 'minha';
+  $('#descobrir').hidden = tela !== 'descobrir';
+  marcarNav();
+  $('#rolagem').scrollTop = 0;
+  // Voltar ao catálogo continua de onde parou; os parecidos dependem da lista, que pode ter mudado.
+  if (tela === 'descobrir' && (!sugestoes.length || aba === 'parecidos')) mostrarCatalogo();
+  else $('#rolagem').scrollTop = posicao[tela] ?? 0;
+}
+
+function verParecidos(t) {
+  base = {imdb_id: t.imdb_id, titulo: t.titulo, tipo: t.tipo};
+  aba = 'parecidos';
+  sugestoes = [];
+  fecharBusca();
+  irPara('descobrir');
+}
+/** Quem está sendo assistido vem primeiro; um título de fora da lista entra enquanto for a escolha. */
+function montarBase() {
+  const ordem = ['Assistindo', 'Visto', 'Quero ver'];
+  const l = itens.filter(i => i.imdb_id).sort((a, b) => ordem.indexOf(a.status) - ordem.indexOf(b.status) || b.id - a.id);
+  if (base && !naLista(base.imdb_id)) l.unshift(base);
+  base = l.find(i => i.imdb_id === base?.imdb_id) ?? l[0] ?? null;
+  $('#base').replaceChildren(...l.map(i => new Option(i.titulo, i.imdb_id)));
+  if (base) $('#base').value = base.imdb_id;
+  $('#base').onchange = e => { base = l.find(i => i.imdb_id === e.target.value); mostrarCatalogo(); };
+}
+
+async function mostrarCatalogo() {
+  const meu = ++pedidoCat, parecidos = aba === 'parecidos', lista = $('#catalogo ul');
+  marcarNav();
+  const tipo = parecidos && base ? base.tipo : $('#tipoCat').value, este = new Date().getFullYear();
+  opcoes($('#descobrir [data-f=genero]'), 'Todos os gêneros', Object.keys(GENEROS).slice(0, tipo === 'Série' ? 22 : 19).map(g => [g, GENEROS[g]]).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')));
+  opcoes($('#descobrir [data-f=ano]'), 'Qualquer ano', Array.from({length: este - 1919}, (_, k) => [String(este - k), este - k]));
+  const comFiltro = marcarFiltros('descobrir');
+  if (parecidos) montarBase();
+  $('#tipoCat').hidden = parecidos;
+  $('#base').hidden = !parecidos || !base;
+  $('#falhaCat').hidden = true;
+  $('#catalogo table').hidden = true;
+  lista.classList.toggle('compacta', visoes.descobrir === 'compacta');
+  sugestoes = [];
+  mostrados = parteCat = 0;
+  fimCat = false;
+  rodape('');
+  ordemTabela.descobrir = {};
+  const dica = $('#dicaCat');
+  if (parecidos && !base) {
+    lista.replaceChildren();
+    return dica.textContent = 'Adicione um título pela busca ou pelo catálogo para ver outros parecidos com ele.';
+  }
+  dica.textContent = 'Carregando…';
+  lista.replaceChildren(...Array.from({length: 12}, () => { const li = el('li'); li.append(el('div', 'poster osso')); return li; }));
+  try {
+    if (!await proximaParte(meu)) return;
+    mostrados = LOTE;
+    if (sugestoes.length) desenharCatalogo(); else lista.replaceChildren();
+    dica.textContent = !sugestoes.length && comFiltro ? 'Não achei nada com esses filtros. Tente afrouxar um deles.' : parecidos ? (sugestoes.length ? `Parecidos com “${base.titulo}” em gênero, elenco, direção e época.` : 'Não achei nada parecido com esse título.')
+      : aba === 'populares' ? 'O que está em alta agora.' : 'Estreias mais recentes primeiro. As datas são da estreia lá fora.';
+    vigiarFim();
+  } catch (e) {
+    if (meu !== pedidoCat) return;
+    lista.replaceChildren();
+    dica.textContent = '';
+    $('#falhaCat span').textContent = motivo(e);
+    $('#falhaCat').hidden = false;
+  }
+}
+
+/* Rolagem sem fim: mostra de lote em lote e busca a próxima parte quando os lotes acabam. */
+const LOTE = 48;
+let mostrados = 0, parteCat = 0, fimCat = false, buscandoMais = 0;
+/** Junta a próxima parte com títulos novos. Falso se a pessoa já trocou de aba. */
+async function proximaParte(meu) {
+  const hoje = new Date().toLocaleDateString('sv'), antes = sugestoes.length, f = {...filtros.descobrir};
+  let vazias = 0;
+  while (sugestoes.length === antes && !fimCat) {
+    const r = aba === 'parecidos' ? {itens: await invoke('parecidos', {id: base.imdb_id, tipo: base.tipo, hoje}), fim: true}
+      : await invoke('catalogo', {filtro: {qual: aba, tipo: $('#tipoCat').value, genero: f.genero || null, ano: Number(f.ano) || null}, hoje, parte: parteCat});
+    if (meu !== pedidoCat) return false;
+    parteCat++;
+    fimCat = r.fim;
+    const ja = new Set(sugestoes.map(x => x.imdb_id));
+    sugestoes.push(...r.itens.filter(x => !ja.has(x.imdb_id) && passa(x, f, Number(x.nota) || null)));
+    // Filtro muito apertado: desiste depois de muita busca sem achar nada.
+    if (sugestoes.length === antes && ++vazias >= 25) fimCat = true;
+  }
+  return meu === pedidoCat;
+}
+function rodape(texto, repetir) {
+  $('#maisCat span').textContent = texto;
+  $('#maisCat').classList.toggle('andando', /…$/.test(texto));
+  $('#maisCat .par').replaceChildren(...texto && !repetir ? PESSOAS.map(p => rosto(p.bicho, /…$/.test(texto) ? 'olhos' : 'sono')) : []);
+  $('#maisCat button').hidden = !repetir;
+}
+async function maisCatalogo() {
+  const meu = pedidoCat;
+  if (buscandoMais === meu || !sugestoes.length) return;
+  if (fimCat && mostrados >= sugestoes.length) return rodape('Fim da lista.');
+  buscandoMais = meu;
+  // Com filtro a parte pode vir menor que o lote: conta só o que já está na tela.
+  const de = Math.min(mostrados, sugestoes.length);
+  try {
+    if (mostrados >= sugestoes.length) {
+      rodape('Carregando mais…');
+      if (!await proximaParte(meu)) return;
+    }
+    mostrados = de + LOTE;
+    desenharCatalogo(de);
+    rodape('');
+    vigiarFim();
+  } catch (e) {
+    if (meu === pedidoCat) rodape(motivo(e), true);
+  } finally { if (buscandoMais === meu) buscandoMais = 0; }
+}
+const olheiro = new IntersectionObserver(l => { if (l.at(-1).isIntersecting) maisCatalogo(); }, {root: $('#rolagem'), rootMargin: '900px'});
+/** Observar de novo faz o aviso repetir se o fim continuar à vista. */
+function vigiarFim() { olheiro.unobserve($('#maisCat')); olheiro.observe($('#maisCat')); }
+$('#maisCat button').onclick = maisCatalogo;
+
+for (const b of document.querySelectorAll('[data-aba]')) b.onclick = () => {
+  if (aba !== b.dataset.aba) sugestoes = []; // outra aba começa do zero; a mesma continua de onde parou
+  aba = b.dataset.aba;
+  irPara('descobrir');
+};
+$('#tipoCat').onchange = $('#falhaCat button').onclick = () => mostrarCatalogo();
+
+const COLUNAS_CATALOGO = [
+  {id: 'titulo', nome: 'Título', valor: r => r.titulo, celula: (r, k) => celulaNome(r.titulo, r.poster_url, k % 2 === 1)},
+  {id: 'ano', nome: 'Ano', classe: 'num', valor: r => r.ano, celula: r => r.ano},
+  {id: 'nota', nome: 'IMDb', classe: 'num destaque', valor: r => Number(r.nota) || null, celula: r => negrito(Number(r.nota) || null)},
+  {id: 'acao', nome: 'Adicionar', celula: botaoSomar},
+];
+function botaoSomar(r) {
+  const b = el('button', 'somar');
+  b.type = 'button';
+  b.dataset.imdb = r.imdb_id;
+  b.dataset.nome = r.titulo;
+  b.onclick = () => escolherStatus(b, s => somar(r, s));
+  return b;
+}
+/** Redesenha tudo, ou só acrescenta a partir de `de` quando a ordem não muda. */
+function desenharCatalogo(de = 0) {
+  if (!sugestoes.length) return; // carregando ou com falha: a visão nova vale quando chegar
+  const tabela = visoes.descobrir === 'tabela', lista = $('#catalogo ul'), t = $('#catalogo table');
+  const novos = sugestoes.slice(de, mostrados);
+  lista.classList.toggle('compacta', visoes.descobrir === 'compacta');
+  t.hidden = !tabela;
+  if (!tabela) {
+    const cartoes = novos.map((r, k) => sugestao(r, de + k));
+    de ? lista.append(...cartoes) : lista.replaceChildren(...cartoes);
+  } else if (de && !ordemTabela.descobrir.por) t.tBodies[0].append(...novos.map((r, k) => linhaTabela(COLUNAS_CATALOGO, r, de + k, detalhar)));
+  else montarTabela(t, 'descobrir', COLUNAS_CATALOGO, sugestoes, detalhar, mostrados);
+  if (tabela) lista.replaceChildren(); else t.replaceChildren();
+  marcar();
+}
+
+function sugestao(r, k) {
+  const li = $('#modeloSugestao').content.cloneNode(true).firstElementChild, q = s => li.querySelector(s);
+  porPoster(q('.poster'), r.poster_url, k % 2 === 1);
+  q('.abrir').textContent = r.titulo;
+  q('.abrir').onclick = () => detalhar(r, k);
+  porInfo(q('.info'), r);
+  q('.pe').append(botaoSomar(r));
+  return li;
+}
+/** Deixa cada botão dizendo a verdade: adicionar, adicionando ou já na lista. */
+function marcar() {
+  for (const b of document.querySelectorAll('#resultados button')) marcarResultado(b);
+  for (const b of document.querySelectorAll('.somar[data-imdb]')) {
+    const id = b.dataset.imdb, ja = naLista(id), estado = `${ja}${somando.has(id)}${b.dataset.nome}`;
+    if (b.estado === estado) continue; // com mil cartões na tela, refazer todos pesa
+    b.estado = estado;
+    b.disabled = ja || somando.has(id);
+    const [simbolo, dizer] = ja ? ['check', 'Na lista'] : somando.has(id) ? ['loader-circle', 'Adicionando…'] : ['plus', 'Adicionar'];
+    b.replaceChildren(icone(simbolo, simbolo === 'loader-circle' ? 'girando' : ''), dizer);
+    b.setAttribute('aria-label', `${dizer}: ${b.dataset.nome}`);
+  }
+}
+async function somar(r, status) {
+  if (somando.has(r.imdb_id)) return;
+  somando.add(r.imdb_id);
+  marcar();
+  const erro = $('#detalhe .alerta');
+  let novo;
+  avisar(erro, '');
+  try {
+    novo = await invoke('adicionar', {resultado: r, status});
+    entrou(novo);
+  } catch (e) {
+    if ($('#detalhe').open && detalhado === r) avisar(erro, motivo(e));
+    else if (paleta.open) avisar($('#erroBusca'), motivo(e));
+    else { $('#falhaCat span').textContent = motivo(e); $('#falhaCat').hidden = false; $('#rolagem').scrollTop = 0; }
+  }
+  somando.delete(r.imdb_id);
+  await carregar().catch(() => marcar());
+  if (paleta.open && achados[ativo] === r) mostrarPrevia(r);
+  // Só abre as notas se a pessoa não foi fazer outra coisa enquanto carregava.
+  const noDetalhe = $('#detalhe').open && detalhado === r;
+  if (!novo || status !== 'Visto' || !(noDetalhe || !$('dialog[open]:not(#paleta)'))) return;
+  $('#detalhe').close();
+  if ($('#edicao').open && !await salvarFicha()) return;
+  fecharBusca();
+  darNotas(novo.id);
+}
+/** Os parecidos dentro da ficha ou do detalhe; clicar num deles abre o detalhe dele. */
+async function miniCatalogo(d, t) {
+  const caixa = d.querySelector('.mini'), lista = caixa.querySelector('ul'), recado = caixa.querySelector('p');
+  caixa.hidden = !t.imdb_id;
+  d.mostrando = t.imdb_id;
+  avisar(recado, '');
+  if (!t.imdb_id) return;
+  lista.replaceChildren(...Array.from({length: 12}, () => { const li = el('li'); li.append(el('div', 'poster osso')); return li; }));
+  lista.scrollTop = 0;
+  let r = [], falha = '';
+  try { r = await invoke('parecidos', {id: t.imdb_id, tipo: t.tipo, hoje: new Date().toLocaleDateString('sv')}); }
+  catch (e) { falha = motivo(e); }
+  if (d.mostrando !== t.imdb_id) return; // já abriram outro
+  lista.replaceChildren(...r.slice(0, 12).map((x, k) => miniPoster(x, k, () => detalhar(x, k))));
+  avisar(recado, falha || (r.length ? '' : 'Não achei nada parecido com esse título.'));
+}
+/** A busca não traz sinopse nem nota; completa o detalhe que está aberto. */
+async function buscarDetalhes(r) {
+  try {
+    const x = await invoke('detalhes', {id: r.imdb_id, tipo: r.tipo});
+    if (x) { r.descricao = x.descricao; r.nota = x.nota; r.generos = x.generos; }
+    return 'Sem sinopse por enquanto.';
+  } catch (e) { return motivo(e); }
+}
+async function completar(r) {
+  const d = $('#detalhe .descricao');
+  avisar(d, 'Buscando a sinopse…');
+  const recado = await buscarDetalhes(r);
+  if (detalhado !== r) return;
+  avisar(d, r.descricao || recado);
+  avisar($('#detalhe .generos'), generosDe(r));
+  mostrarNota(r);
+}
+function mostrarNota(r) {
+  $('#detalhe .imdb').replaceChildren(...Number(r.nota) ? [icone('star'), `IMDb ${num(Number(r.nota))}`] : []);
+}
+function detalhar(r, k) {
+  detalhado = r;
+  const d = $('#detalhe'), q = s => d.querySelector(s);
+  porPoster(q('.poster'), r.poster_url, k % 2 === 1);
+  q('h2').textContent = r.titulo;
+  porInfo(q('.info span'), r);
+  mostrarNota(r);
+  avisar(q('.generos'), generosDe(r));
+  avisar(q('.descricao'), r.descricao);
+  if (!r.descricao) completar(r);
+  avisar(q('.alerta'), '');
+  const b = q('.somar');
+  b.dataset.imdb = r.imdb_id;
+  b.dataset.nome = r.titulo;
+  b.onclick = () => escolherStatus(b, s => somar(r, s));
+  marcar();
+  miniCatalogo(d, r);
+  if (!d.open) d.showModal();
+  q('.rolo').scrollTop = 0;
+  q('h2').focus();
+}
+$('#detalhe .fechar').onclick = () => $('#detalhe').close();
+$('#detalhe .semelhantes').onclick = async () => {
+  $('#detalhe').close();
+  // O detalhe pode estar por cima de uma ficha aberta.
+  if (!$('#edicao').open || await salvarFicha()) verParecidos(detalhado);
+};
+
+carregar().then(verConexao).then(() => { if (conta.disponivel && !conta.perfil && !$('dialog[open]')) abrirConta(); }).catch(e => avisar($('#erro'), motivo(e)));
+</script>
+</body>
+</html>

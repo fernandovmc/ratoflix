@@ -109,6 +109,12 @@ fn ler_busca(v: &Value) -> Vec<Resultado> {
         .collect()
 }
 
+/// Capa pelo id, sempre do IMDb: o site do catálogo às vezes manda a de outro filme.
+pub fn capa(id: &str) -> Option<Vec<u8>> {
+    let achado = buscar(id).ok()?.into_iter().find(|r| r.imdb_id == id)?;
+    baixar_poster(&achado.poster_url?)
+}
+
 pub fn baixar_poster(url: &str) -> Option<Vec<u8>> {
     if ![POSTER, POSTER_CATALOGO].iter().any(|p| url.starts_with(p)) {
         return None;
@@ -215,6 +221,7 @@ mod testes {
         let r = &buscar("cidade de deus").unwrap()[0];
         assert_eq!(r.imdb_id, "tt0317248");
         assert!(baixar_poster(r.poster_url.as_ref().unwrap()).unwrap().len() > 10_000);
+        assert!(capa("tt43613803").unwrap().len() > 10_000);
         assert!(!crate::catalogo::detalhes(&r.imdb_id, r.tipo).unwrap().unwrap().descricao.is_empty());
         let (titulo, d) = portugues(&r.imdb_id).unwrap();
         println!("{titulo:?}\n{d}");

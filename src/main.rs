@@ -506,6 +506,11 @@ fn abrir_lista(antiga: Option<PathBuf>, nova: &Path) -> Result<Lista, String> {
     Lista::abrir(nova.to_path_buf())
 }
 
+/// O "?imdb" separa as capas novas das que vinham do site do catálogo, e fura o cache da tela.
+fn endereco_poster(imdb_id: &str) -> String {
+    format!("http://poster.localhost/{imdb_id}?imdb")
+}
+
 fn caminho_poster(pasta: &Path, imdb_id: &str) -> PathBuf {
     pasta.join("posters").join(format!("{imdb_id}.jpg"))
 }
@@ -567,7 +572,7 @@ fn adicionar(estado: Estado, sinc: State<Sinc>, resultado: Resultado, status: St
     let pasta = usar(&estado, |l| l.checar_repetido(&id).map(|()| l.pasta.clone()))?;
     // Internet fora da trava. Sem pôster ou descrição, o título entra mesmo assim.
     let (foto, detalhes, portugues) = std::thread::scope(|s| {
-        let foto = s.spawn(|| resultado.poster_url.as_deref().and_then(imdb::baixar_poster));
+        let foto = s.spawn(|| imdb::capa(&id));
         let detalhes = s.spawn(|| catalogo::detalhes(&id, resultado.tipo));
         let portugues = imdb::portugues(&id);
         (foto.join().ok().flatten(), detalhes.join().ok().and_then(Result::ok).flatten(), portugues)
@@ -579,7 +584,7 @@ fn adicionar(estado: Estado, sinc: State<Sinc>, resultado: Resultado, status: St
         l.checar_repetido(&id)?;
         let poster = foto
             .and_then(|f| fs::write(caminho_poster(&pasta, &id), f).ok())
-            .map(|()| format!("http://poster.localhost/{id}"));
+            .map(|()| endereco_poster(&id));
         l.criar(Item {
             id: 0,
             titulo: titulo.unwrap_or(resultado.titulo),
@@ -661,14 +666,16 @@ fn traduzir_pendentes(app: tauri::AppHandle) {
     }
 }
 
-/// Baixa o pôster do que a outra pessoa adicionou.
+/// Baixa a capa do que a outra pessoa adicionou e troca as que não vieram do IMDb.
 fn baixar_posters(app: tauri::AppHandle) {
     let estado: Estado = app.state();
     let mut tentados = HashSet::new();
     vigiar(&estado);
     loop {
         let falta = usar(&estado, |l| {
-            let i = l.d.itens.iter().find(|i| i.poster.is_none() && i.imdb_id.is_some() && !tentados.contains(&i.id));
+            let i = l.d.itens.iter().find(|i| {
+                !tentados.contains(&i.id) && i.imdb_id.as_ref().is_some_and(|t| i.poster.as_ref() != Some(&endereco_poster(t)))
+            });
             Ok(i.map(|i| (i.id, i.imdb_id.clone().unwrap_or_default(), l.pasta.clone())))
         });
         let Ok(Some((id, imdb, pasta))) = falta else {
@@ -679,9 +686,9 @@ fn baixar_posters(app: tauri::AppHandle) {
         if !imdb::id_valido(&imdb) {
             continue;
         }
-        let foto = imdb::baixar_poster(&format!("https://images.metahub.space/poster/medium/{imdb}/img"));
+        let foto = imdb::capa(&imdb);
         if foto.is_some_and(|f| fs::write(caminho_poster(&pasta, &imdb), f).is_ok())
-            && usar(&estado, |l| l.mexer(id, |i| i.poster = Some(format!("http://poster.localhost/{imdb}")))).is_ok()
+            && usar(&estado, |l| l.mexer(id, |i| i.poster = Some(endereco_poster(&imdb)))).is_ok()
         {
             if let Some(j) = app.get_webview_window("main") {
                 let _ = j.eval("atualizar()");

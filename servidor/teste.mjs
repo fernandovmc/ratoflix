@@ -34,8 +34,8 @@ const mudar = async (quem, corpo, extra = {}) => {
   return { status: r.status, ...(await r.json()) };
 };
 const editar = (quem, id, campos, extra) => mudar(quem, { acao: 'editar', id, campos }, extra);
-async function ouvir(quem, desde = 0) {
-  const ws = new WebSocket(`ws://${URL_BASE}/tempo-real?desde=${desde}`, { headers: { Authorization: `Bearer ${codigo[quem]}` } });
+async function ouvir(quem, desde = 0, extra = '') {
+  const ws = new WebSocket(`ws://${URL_BASE}/tempo-real?desde=${desde}${extra}`, { headers: { Authorization: `Bearer ${codigo[quem]}` } });
   const fila = [], espera = [];
   ws.onmessage = m => (espera.shift() ?? (x => fila.push(x)))(m.data);
   await new Promise((ok, erro) => { ws.onopen = ok; ws.onerror = () => erro(new Error('conexão recusada')); });
@@ -132,6 +132,36 @@ try {
   assert.deepEqual(tudo.itens.filter(i => !i.apagado).map(i => i.titulo).sort(), ['C', 'Série B']);
   // Apagou, pode adicionar de novo.
   assert.equal((await mudar('maeda', { acao: 'criar', item: { ...B, id: 3001, imdb_id: 'tt0000001' } })).item.id, 3001);
+
+  // Conversa, novidades e o tipo Anime. O app antigo não recebe nada que não entenda.
+  const novo = await ouvir('maeda', 0, '&v=2'), antigo = await ouvir('maeda', 0);
+  await novo.proxima(); await antigo.proxima();
+  const historico = await novo.proxima();
+  assert.equal(historico.completo, true);
+  assert.deepEqual(historico.eventos.at(-1), { ...historico.eventos.at(-1), de: 'maeda', acao: 'adicionou', status: 'Quero ver', tipo: 'Série' });
+  assert.ok(historico.eventos.some(e => e.acao === 'editou' && e.nota === 7.5 && e.comentou && e.titulo === 'Série B'));
+  assert.ok(historico.eventos.some(e => e.acao === 'apagou' && e.titulo === 'Filme A'));
+  assert.equal((await mudar('rato', { acao: 'criar', item: { id: 4001, titulo: 'D', tipo: 'Anime', status: 'Quero ver' } })).status, 200);
+  assert.equal((await novo.proxima()).itens[0].tipo, 'Anime');
+  assert.equal((await antigo.proxima()).itens[0].tipo, 'Série');
+  const adicionou = (await novo.proxima()).eventos;
+  assert.deepEqual([adicionou.length, adicionou[0].de, adicionou[0].acao, adicionou[0].titulo], [1, 'rato', 'adicionou', 'D']);
+  await editar('rato', 4001, { generos: ['Animation'] }); // o app completou sozinho: não é novidade
+  await novo.proxima(); await antigo.proxima();
+  const fala = { acao: 'dizer', uid: 'rato-12345678', texto: ' oi 🐭 ' };
+  assert.equal((await mudar('rato', fala)).evento.texto, 'oi 🐭');
+  assert.equal((await mudar('rato', fala)).status, 200); // resposta perdida: não repete
+  const conversa = (await novo.proxima()).eventos;
+  assert.deepEqual([conversa.length, conversa[0].de, conversa[0].acao, conversa[0].texto, conversa[0].uid], [1, 'rato', 'disse', 'oi 🐭', fala.uid]);
+  assert.ok(Math.abs(conversa[0].quando - Date.now()) < 10_000);
+  for (const ruim of [{ texto: '  ' }, { texto: 'a'.repeat(2001) }, { texto: 5 }, { uid: 'x' }, { uid: null }])
+    assert.equal((await mudar('rato', { ...fala, uid: 'rato-99999999', ...ruim })).status, 400, JSON.stringify(ruim));
+  await esperar(200);
+  assert.deepEqual([novo.fila.length, antigo.fila.length], [0, 0]);
+  desligar(); await esperar(800); await ligar();
+  const depois = await ouvir('maeda', 0, '&v=2');
+  await depois.proxima();
+  assert.equal((await depois.proxima()).eventos.at(-1).texto, 'oi 🐭');
 
   console.log(`tudo certo. Aviso de uma pessoa para a outra, neste PC: ${demora} ms`);
 } catch (e) {

@@ -90,7 +90,15 @@ fn nome_tipo(tipo: Tipo) -> &'static str {
     if tipo == Tipo::Filme { "movie" } else { "series" }
 }
 
+/// O catálogo não separa anime. Os EUA aparecem até em Chihiro, mas aí o Japão vem primeiro; em
+/// Frozen e WALL-E, vem depois.
+// ponytail: Sing também começa pelo Japão e vira anime; dá para corrigir na ficha.
+fn eh_anime(t: &Titulo) -> bool {
+    t.generos.iter().any(|g| g == "Animation" || g == "Anime") && (t.pais.starts_with("Japan") || t.pais.contains("Japan") && !t.pais.contains("United States"))
+}
+
 fn resultado(t: Titulo, tipo: Tipo) -> Resultado {
+    let tipo = if eh_anime(&t) { Tipo::Anime } else { tipo };
     Resultado {
         poster_url: Some(format!("https://images.metahub.space/poster/medium/{}/img", t.id)),
         imdb_id: t.id,
@@ -128,6 +136,9 @@ pub fn catalogo(f: &Filtro, hoje: &str, parte: u16) -> Result<Parte, String> {
     if f.genero.as_ref().is_some_and(|g| !g.chars().all(|c| c.is_ascii_alphabetic() || c == '-')) {
         return Err("Gênero inválido.".into());
     }
+    if f.tipo == Tipo::Anime {
+        return animes(f, hoje, parte);
+    }
     let t = nome_tipo(f.tipo);
     let com_pulo = |base: String, pulo: usize| match (pulo, base.contains('=')) {
         (0, _) => format!("/catalog/{t}/{base}.json"),
@@ -157,6 +168,7 @@ pub fn catalogo(f: &Filtro, hoje: &str, parte: u16) -> Result<Parte, String> {
     let titulos = juntar(&caminhos)?;
     let fim = matches!(f.qual, Qual::Populares) && titulos.is_empty();
     let mut titulos = ja_sairam(titulos, hoje);
+    titulos.retain(|t| !eh_anime(t));
     // Cada título vem só com os três primeiros gêneros; se saiu da lista do gênero, ele é do gênero.
     if let (Qual::Populares, None, Some(g)) = (f.qual, f.ano, &f.genero) {
         titulos.iter_mut().filter(|t| !t.generos.contains(g)).for_each(|t| t.generos.push(g.clone()));
@@ -167,12 +179,49 @@ pub fn catalogo(f: &Filtro, hoje: &str, parte: u16) -> Result<Parte, String> {
     Ok(Parte { itens: titulos.into_iter().map(|x| resultado(x, f.tipo)).collect(), fim })
 }
 
+/// Só as séries têm lista de anime pronta; os filmes saem das animações.
+fn animes(f: &Filtro, hoje: &str, parte: u16) -> Result<Parte, String> {
+    let paginas = match f.qual {
+        Qual::Populares => usize::from(parte) * 2..usize::from(parte) * 2 + 2,
+        // Não há lista por data: ordena os mais populares.
+        Qual::Lancamentos if parte == 0 => 0..6,
+        Qual::Lancamentos => return Ok(Parte { itens: vec![], fim: true }),
+    };
+    let caminhos: Vec<String> = paginas
+        .flat_map(|p| {
+            let pulo = if p == 0 { String::new() } else { format!("&skip={}", p * 50) };
+            [format!("/catalog/series/top/genre=Anime{pulo}.json"), format!("/catalog/movie/top/genre=Animation{pulo}.json")]
+        })
+        .collect();
+    let titulos = juntar(&caminhos)?;
+    let fim = matches!(f.qual, Qual::Lancamentos) || titulos.is_empty();
+    let mut titulos = ja_sairam(titulos, hoje);
+    titulos.retain(eh_anime);
+    if matches!(f.qual, Qual::Lancamentos) {
+        titulos.sort_by(|a, b| b.estreia.cmp(&a.estreia));
+    }
+    Ok(Parte { itens: titulos.into_iter().map(|t| resultado(t, Tipo::Anime)).collect(), fim })
+}
+
+/// Anime pode ser filme ou série: vale onde o catálogo conhece os gêneros.
+fn achar(id: &str, tipo: Tipo) -> Result<(&'static str, Value), ureq::Error> {
+    let onde: &[&str] = if tipo == Tipo::Anime { &["series", "movie"] } else { &[nome_tipo(tipo)] };
+    let mut achado = Value::Null;
+    for (k, t) in onde.iter().enumerate() {
+        achado = json(&format!("{BASE}/meta/{t}/{id}.json"), &[])?;
+        if k + 1 == onde.len() || ler(&achado["meta"]).is_some_and(|m| !m.generos.is_empty()) {
+            return Ok((t, achado));
+        }
+    }
+    Ok(("series", achado))
+}
+
 /// Sinopse e nota de um título achado na busca, que só traz nome, ano e elenco.
 pub fn detalhes(id: &str, tipo: Tipo) -> Result<Option<Resultado>, String> {
     if !id_valido(id) {
         return Err("Título inválido.".into());
     }
-    let v = json(&format!("{BASE}/meta/{}/{id}.json", nome_tipo(tipo)), &[])
+    let (_, v) = achar(id, tipo)
         .map_err(|_| "Não consegui buscar a sinopse. Confira a internet.")?;
     Ok(ler(&v["meta"]).map(|t| resultado(t, tipo)))
 }
@@ -187,8 +236,7 @@ pub fn parecidos(id: &str, tipo: Tipo, hoje: &str) -> Result<Vec<Resultado>, Str
     if !id_valido(id) {
         return Err("Título inválido.".into());
     }
-    let t = nome_tipo(tipo);
-    let v = json(&format!("{BASE}/meta/{t}/{id}.json"), &[])
+    let (t, v) = achar(id, tipo)
         .map_err(|_| "Não consegui buscar títulos parecidos. Confira a internet e tente de novo.")?;
     let Some(base) = ler(&v["meta"]).filter(|b| !b.generos.is_empty()) else {
         return Ok(vec![]);
@@ -277,6 +325,18 @@ mod testes {
             println!("{id}: {:?}", l.iter().take(12).map(|r| &r.titulo).collect::<Vec<_>>());
             assert!(l.len() > 100 && l.iter().all(|r| r.imdb_id != id));
         }
+        for qual in [Qual::Populares, Qual::Lancamentos] {
+            let l = catalogo(&Filtro { qual, tipo: Tipo::Anime, genero: None, ano: None }, "2026-12-23", 0).unwrap().itens;
+            println!("anime {}: {:?}", l.len(), l.iter().take(12).map(|r| &r.titulo).collect::<Vec<_>>());
+            assert!(l.len() > 60 && l.iter().all(|r| r.tipo == Tipo::Anime));
+        }
+        // Filme e série japoneses viram anime; animação de outro país, não.
+        for (id, de, para) in [("tt5323662", Tipo::Filme, Tipo::Anime), ("tt43613803", Tipo::Serie, Tipo::Anime), ("tt5323662", Tipo::Anime, Tipo::Anime),
+            ("tt11126994", Tipo::Serie, Tipo::Serie), ("tt1355644", Tipo::Filme, Tipo::Filme),
+            ("tt0245429", Tipo::Filme, Tipo::Anime), ("tt2294629", Tipo::Filme, Tipo::Filme)] {
+            assert_eq!(detalhes(id, de).unwrap().unwrap().tipo, para, "{id}");
+        }
+        assert!(parecidos("tt5323662", Tipo::Anime, "2026-12-23").unwrap().len() > 100);
         let mut f = Filtro { qual: Qual::Lancamentos, tipo: Tipo::Filme, genero: None, ano: None };
         assert!(catalogo(&f, "2026-12-23", 200).unwrap().fim);
         f.ano = Some(1999);

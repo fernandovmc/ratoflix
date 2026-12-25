@@ -31,7 +31,7 @@ const letras = (v, max) => typeof v === 'string' && [...v].length <= max;
 const nota = v => v === null || (typeof v === 'number' && v >= 0 && v <= 10);
 const CAMPOS = {
   titulo: v => letras(v, 200) && v.trim() !== '',
-  tipo: v => v === 'Filme' || v === 'Série',
+  tipo: v => ['Filme', 'Série', 'Anime'].includes(v),
   status: v => ['Quero ver', 'Assistindo', 'Visto'].includes(v),
   nota_rato: nota,
   nota_maeda: nota,
@@ -83,6 +83,9 @@ db.exec(`
     id INTEGER PRIMARY KEY, imdb_id TEXT, versao INTEGER NOT NULL, apagado INTEGER NOT NULL DEFAULT 0, dados TEXT NOT NULL);
   CREATE UNIQUE INDEX IF NOT EXISTS sem_repetir ON itens (imdb_id) WHERE apagado = 0 AND imdb_id IS NOT NULL;
   CREATE INDEX IF NOT EXISTS por_versao ON itens (versao);
+  -- Conversa e novidades: quem disse ou fez o quê, na ordem.
+  CREATE TABLE IF NOT EXISTS eventos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT UNIQUE, de TEXT NOT NULL, acao TEXT NOT NULL, quando INTEGER NOT NULL, dados TEXT NOT NULL);
 `);
 const maiorVersao = db.prepare('SELECT COALESCE(MAX(versao), 0) AS v FROM itens');
 const porId = db.prepare('SELECT * FROM itens WHERE id = ?');
@@ -95,7 +98,23 @@ const versao = () => maiorVersao.get().v;
 const linha = id => porId.get(id);
 const paraFora = l => l.apagado ? { id: l.id, apagado: true } : JSON.parse(l.dados);
 const gravar = (item, apagado = false) => guardar.run(item.id, item.imdb_id, versao() + 1, Number(apagado), JSON.stringify(item));
-const novidades = (desde, completo) => JSON.stringify({ versao: versao(), completo, itens: depoisDe.all(desde).map(paraFora) });
+/** O app até a 3.1.1 não conhece o tipo Anime e pararia de sincronizar. */
+const paraAntigo = i => i.tipo === 'Anime' ? { ...i, tipo: 'Série' } : i;
+const novidades = (desde, completo, novo) => {
+  const itens = depoisDe.all(desde).map(paraFora);
+  return JSON.stringify({ versao: versao(), completo, itens: novo ? itens : itens.map(paraAntigo) });
+};
+
+const ultimoEvento = db.prepare('SELECT COALESCE(MAX(id), 0) AS id FROM eventos');
+const eventoPorUid = db.prepare('SELECT * FROM eventos WHERE uid = ?');
+const eventosDepois = db.prepare('SELECT * FROM eventos WHERE id > ? ORDER BY id');
+// ponytail: o app recebe só o fim da conversa. Se fizer falta ler o começo, buscar por páginas.
+const eventosRecentes = db.prepare(`
+  SELECT * FROM (SELECT * FROM eventos WHERE acao = 'disse' ORDER BY id DESC LIMIT 500)
+  UNION ALL SELECT * FROM (SELECT * FROM eventos WHERE acao <> 'disse' ORDER BY id DESC LIMIT 100) ORDER BY id`);
+const novoEvento = db.prepare('INSERT INTO eventos (uid, de, acao, quando, dados) VALUES (?, ?, ?, ?, ?)');
+const registrar = (de, acao, dados, uid = null) => novoEvento.run(uid, de, acao, Date.now(), JSON.stringify(dados));
+const eventoParaFora = ({ dados, ...e }) => ({ ...e, ...JSON.parse(dados) });
 
 /** Toda mudança pode chegar duas vezes (resposta perdida) sem estragar nada. */
 function aplicar(perfil, mudanca) {
@@ -108,6 +127,7 @@ function aplicar(perfil, mudanca) {
       // Os dois adicionaram o mesmo título: fica o primeiro, e o app troca o id dele por este.
       if (igual) return { item: paraFora(igual) };
       gravar(novo);
+      registrar(perfil, 'adicionou', { item: novo.id, titulo: novo.titulo, tipo: novo.tipo, status: novo.status });
       return { item: novo };
     }
     case 'editar': {
@@ -117,14 +137,32 @@ function aplicar(perfil, mudanca) {
       exigir(l && !l.apagado, 'Esse título não está mais na lista.', 404);
       const atual = JSON.parse(l.dados);
       const item = { ...atual, ...campos };
-      if (JSON.stringify(item) !== l.dados) gravar(item);
+      if (JSON.stringify(item) === l.dados) return { item };
+      gravar(item);
+      // Só vira novidade o que a pessoa fez; capa, gênero e tradução o app completa sozinho.
+      const nota = item[`nota_${perfil}`], comentario = item[`comentario_${perfil}`], feito = {};
+      if (item.status !== atual.status) feito.status = item.status;
+      if (nota !== null && nota !== atual[`nota_${perfil}`]) feito.nota = nota;
+      if (comentario && comentario !== atual[`comentario_${perfil}`]) feito.comentou = true;
+      if (Object.keys(feito).length) registrar(perfil, 'editou', { item: item.id, titulo: item.titulo, tipo: item.tipo, ...feito });
       return { item };
     }
     case 'apagar': {
       exigir(Number.isSafeInteger(mudanca.id), 'Id inválido.');
       const l = linha(mudanca.id);
-      if (l && !l.apagado) gravar(JSON.parse(l.dados), true);
+      if (l && !l.apagado) {
+        const item = JSON.parse(l.dados);
+        gravar(item, true);
+        registrar(perfil, 'apagou', { titulo: item.titulo, tipo: item.tipo });
+      }
       return { item: { id: mudanca.id, apagado: true } };
+    }
+    case 'dizer': {
+      const { uid, texto } = mudanca;
+      exigir(typeof uid === 'string' && /^[\w-]{8,60}$/.test(uid), 'Mensagem sem identificação.');
+      exigir(letras(texto, 2000) && texto.trim() !== '', 'A mensagem pode ter até 2000 letras.');
+      if (!eventoPorUid.get(uid)) registrar(perfil, 'disse', { texto: texto.trim() }, uid);
+      return { evento: eventoParaFora(eventoPorUid.get(uid)) };
     }
     case 'importar': {
       // Uma vez só, para subir a lista que já existia no PC do rato, com as notas dos dois.
@@ -145,7 +183,7 @@ function aplicar(perfil, mudanca) {
 
 /** Tudo aqui é síncrono: um pedido termina antes de o próximo começar. */
 function mudar(perfil, mudanca) {
-  const antes = versao();
+  const antes = versao(), antesEvento = ultimoEvento.get().id;
   db.exec('BEGIN IMMEDIATE');
   let corpo;
   try {
@@ -156,8 +194,13 @@ function mudar(perfil, mudanca) {
     throw e;
   }
   if (versao() > antes) {
-    const aviso = novidades(antes, false);
-    for (const ws of ouvintes.clients) ws.send(aviso, () => {}); // quem caiu recebe ao voltar
+    const aviso = novidades(antes, false, true), antigo = novidades(antes, false, false);
+    for (const ws of ouvintes.clients) ws.send(ws.novo ? aviso : antigo, () => {}); // quem caiu recebe ao voltar
+  }
+  const eventos = eventosDepois.all(antesEvento);
+  if (eventos.length) {
+    const aviso = JSON.stringify({ completo: false, eventos: eventos.map(eventoParaFora) });
+    for (const ws of ouvintes.clients) if (ws.novo) ws.send(aviso, () => {});
   }
   return corpo;
 }
@@ -204,14 +247,16 @@ servidor.on('upgrade', (pedido, conexao, cabeca) => {
   conexao.on('error', () => {});
   const recusar = motivo => conexao.end(`HTTP/1.1 ${motivo}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
   if (!perfilDe(pedido)) return recusar('401 Unauthorized');
-  const [, rota, d] = /^([^?]*)(?:\?desde=(\d{1,15}))?$/.exec(pedido.url) ?? [];
+  const [, rota, d, novo] = /^([^?]*)(?:\?desde=(\d{1,15})(&v=2)?)?$/.exec(pedido.url) ?? [];
   if (rota !== '/tempo-real') return recusar('404 Not Found');
   ouvintes.handleUpgrade(pedido, conexao, cabeca, ws => {
     ws.on('error', () => {});
     ws.on('message', m => { if (m.toString() === 'ping') ws.send('pong'); }); // o app só escuta por aqui
     // Quem está "à frente" conheceu outro banco: recebe tudo e recomeça.
     const desde = Number(d ?? 0), completo = desde === 0 || desde > versao();
-    ws.send(novidades(completo ? 0 : desde, completo));
+    ws.novo = !!novo;
+    ws.send(novidades(completo ? 0 : desde, completo, ws.novo));
+    if (ws.novo) ws.send(JSON.stringify({ completo: true, eventos: eventosRecentes.all().map(eventoParaFora) }));
   });
 });
 

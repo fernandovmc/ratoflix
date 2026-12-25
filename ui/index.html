@@ -358,6 +358,70 @@ summary svg{width:14px;transition:rotate 150ms ease}
 #conexao .bicho{width:22px;height:22px;color:var(--texto)}
 #conexao.fora,#atualizar{color:var(--nota)}
 #atualizar .icone{width:16px;height:16px}
+.alto{position:relative;flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:var(--r);color:var(--apagado)}
+.alto:is(:hover,[aria-expanded=true]){background:var(--suave);color:var(--texto)}
+.alto .icone{width:18px;height:18px}
+.bolha{position:absolute;top:0;right:-1px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--nota);color:var(--fundo);font-size:11px;line-height:16px;font-weight:700;font-style:normal;text-align:center}
+.altos{display:flex;gap:4px;margin-right:-12px}
+
+/* Conversa e notificações */
+#gaveta{display:flex;flex-direction:column;min-height:0;min-width:0;border-left:1px solid var(--linha);background:var(--cartao)}
+#gaveta .cimo{flex:none;display:flex;align-items:center;gap:10px;height:52px;padding:0 12px 0 16px;border-bottom:1px solid var(--linha);--miolo:var(--cartao)}
+#gaveta .cimo .bicho{width:26px;height:26px}
+#gaveta h2{font-weight:600}
+#gaveta .cimo .alto{margin-left:auto}
+#gaveta .meio{flex:1;min-height:0;overflow:auto;padding:14px 12px 14px 16px}
+#conversa{display:flex;flex-direction:column;gap:4px}
+#conversa .dia{align-self:center;margin:12px 0 6px;font-size:12px;color:var(--apagado)}
+.balaozinho{max-width:85%;padding:7px 11px;border-radius:12px;background:var(--suave);overflow-wrap:anywhere;white-space:pre-wrap;align-self:flex-start;border-bottom-left-radius:4px}
+.balaozinho.meu{align-self:flex-end;background:#4a3c20;border-radius:12px 12px 4px}
+.balaozinho.saindo{opacity:.6}
+.balaozinho small{float:right;margin:5px 0 -3px 10px;font-size:11px;color:var(--apagado)}
+.balaozinho.meu small{color:#c9b183}
+#falar{flex:none;display:flex;align-items:flex-end;gap:8px;padding:12px;border-top:1px solid var(--linha)}
+#falar textarea.campo{min-height:36px;max-height:140px;padding-block:7px}
+#falar .botao{width:36px;padding:0;flex:none}
+#gaveta .alerta{margin:0 12px 12px}
+#novidades{display:grid;gap:2px}
+#novidades button{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:center;width:100%;padding:8px;border-radius:8px}
+#novidades button:enabled:hover{background:var(--suave)}
+#novidades button:disabled{opacity:1}
+#novidades .poster{border-radius:4px}
+#novidades .quemfoi{display:grid;place-items:center;height:36px;--miolo:var(--cartao)}
+#novidades .quemfoi .bicho{width:30px;height:30px}
+#novidades p{overflow-wrap:anywhere;line-height:1.4}
+#novidades strong{font-weight:600}
+#novidades small{color:var(--apagado);font-size:12px}
+#novidades .nova{background:#e6bd7212}
+#novidades .nova small{color:var(--nota)}
+.quieto{display:grid;justify-items:center;gap:10px;padding:48px 16px;text-align:center;color:var(--apagado);--miolo:var(--cartao)}
+.quieto .bicho{width:40px;height:40px;color:var(--texto)}
+@media(min-width:1000px){body.gaveta{grid-template-columns:236px 1fr 330px}}
+@media(max-width:999px){#gaveta{position:fixed;z-index:15;inset:53px 0 0 auto;width:min(360px,100vw);box-shadow:-12px 0 32px #0008}}
+body.gaveta #aviso:not(:empty){right:350px}
+@media(max-width:720px){body.gaveta #aviso:not(:empty){right:20px;bottom:84px}}
+
+/* Sorteio */
+#sorteio{width:min(820px,calc(100vw - 32px));padding:24px;overflow:hidden auto}
+#sorteio h2{font-size:18px;font-weight:600}
+#sorteio .texto{color:var(--apagado);margin:4px 0 18px}
+#sorteio .opcoes{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#sorteio .opcoes select{width:100%}
+#sorteio .opcoes selectedcontent{overflow:hidden;text-overflow:ellipsis}
+#sorteio ::picker(select){max-height:min(320px,50vh);overflow:auto}
+.roleta{position:relative;height:200px;margin:20px -24px 0;overflow:hidden;background:var(--fundo);border-block:1px solid var(--linha);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+.fita{display:flex;gap:12px;padding:16px 0;width:max-content;will-change:transform}
+.fita .poster{width:112px;flex:none;transition:opacity 250ms ease,scale 350ms var(--sai)}
+.fita.parou .poster{opacity:.25}
+.fita.parou .escolhido{opacity:1;scale:1.09;box-shadow:0 0 0 2px var(--nota),0 0 36px #e6bd7259}
+.roleta::before,.roleta::after{content:"";position:absolute;z-index:1;left:50%;translate:-50%;border:8px solid transparent}
+.roleta::before{top:0;border-top-color:var(--nota);border-bottom:0}
+.roleta::after{bottom:0;border-bottom-color:var(--nota);border-top:0}
+#saiu{display:grid;align-content:center;min-height:76px;padding-top:14px;text-align:center}
+#saiu strong{display:block;font-size:20px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;animation:subir 300ms var(--sai)}
+#saiu span{color:var(--apagado)}
+#sorteio .acoes{display:flex;justify-content:center;gap:8px;margin-top:14px}
+@media(max-width:720px){#sorteio .opcoes{grid-template-columns:1fr 1fr}.altos{margin-right:0}}
 .palpite.alheia .regua{pointer-events:none}
 .palpite.alheia .regua::-webkit-slider-thumb{visibility:hidden}
 .palpite.alheia textarea{resize:none;cursor:default}
@@ -390,7 +454,7 @@ summary svg{width:14px;transition:rotate 150ms ease}
 }
 @media(max-width:720px){
   header .miolo{flex-wrap:wrap;gap:0;height:auto;padding-block:0 12px;padding-right:0}
-  h1{flex:1 0 calc(100% - 250px)}
+  h1{flex:1 0 calc(100% - 340px)}
   :is(#conexao,#atualizar)>span{display:none}
   .janela{height:44px;margin-left:auto}
   #abrirBusca{order:3;flex:1 1 100%;margin-right:16px}
@@ -418,6 +482,11 @@ summary svg{width:14px;transition:rotate 150ms ease}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <!-- Ícones: Lucide (lucide.dev), licença ISC -->
+    <symbol id="l-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
+    <symbol id="l-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></symbol>
+    <symbol id="l-volume-x" viewBox="0 0 24 24"><path d="M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z"/><path d="m16.5 14.5 5-5"/><path d="m16.5 9.5 5 5"/></symbol>
+    <symbol id="l-send" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/><path d="M20.7 3.3 9.34 14.66"/></symbol>
+    <symbol id="l-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></symbol>
     <symbol id="l-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
     <symbol id="l-cloud-off" viewBox="0 0 24 24"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.500a4.500 4.500 0 0 0 1.307-.193"/><path d="M21.532 16.500A4.500 4.500 0 0 0 17.500 10h-1.790A7.008 7.008 0 0 0 10 5.070"/></symbol>
     <symbol id="l-list-video" viewBox="0 0 24 24"><path d="M21 5H3"/><path d="M10 12H3"/><path d="M10 19H3"/><path d="M15 12.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997a1 1 0 0 1-1.517-.86z"/></symbol>
@@ -483,8 +552,13 @@ summary svg{width:14px;transition:rotate 150ms ease}
 <header data-tauri-drag-region>
   <div class="miolo" data-tauri-drag-region>
     <h1 data-tauri-drag-region><svg class="bicho" viewBox="0 0 32 32" aria-hidden="true"><use href="#rato"/><use href="#olhos"/></svg><svg class="bicho" viewBox="0 0 32 32" aria-hidden="true"><use href="#coelho"/><use href="#olhos"/></svg>Ratoflix</h1>
-    <button type="button" id="abrirBusca" aria-haspopup="dialog"><svg class="icone" aria-hidden="true"><use href="#l-search"/></svg><span>Procurar filme ou série</span><kbd>Ctrl K</kbd></button>
+    <button type="button" id="abrirBusca" aria-haspopup="dialog"><svg class="icone" aria-hidden="true"><use href="#l-search"/></svg><span>Procurar filme, série ou anime</span><kbd>Ctrl K</kbd></button>
     <button type="button" id="atualizar" hidden></button>
+    <div class="altos">
+      <button type="button" class="alto" id="botaoSom"></button>
+      <button type="button" class="alto" id="verAvisos" aria-controls="gaveta" aria-expanded="false" title="Notificações" aria-label="Notificações" hidden><svg class="icone" aria-hidden="true"><use href="#l-bell"/></svg><i class="bolha" hidden></i></button>
+      <button type="button" class="alto" id="verChat" aria-controls="gaveta" aria-expanded="false" title="Conversa" aria-label="Conversa" hidden><svg class="icone" aria-hidden="true"><use href="#l-message-circle"/></svg><i class="bolha" hidden></i></button>
+    </div>
     <button type="button" id="conexao" aria-haspopup="dialog" hidden></button>
     <div class="janela">
       <button type="button" tabindex="-1" class="min" title="Minimizar" aria-label="Minimizar"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10"/></svg></button>
@@ -508,7 +582,7 @@ summary svg{width:14px;transition:rotate 150ms ease}
       <button type="button" data-aba="lancamentos" title="Lançamentos"><svg class="icone" aria-hidden="true"><use href="#l-calendar"/></svg>Lançamentos</button>
       <button type="button" data-aba="parecidos" title="Parecidos"><svg class="icone" aria-hidden="true"><use href="#l-blend"/></svg>Parecidos</button>
   </nav>
-  <button type="button" id="sortear" title="Sortear o que ver hoje"><svg class="icone" aria-hidden="true"><use href="#l-dices"/></svg><span>O que ver hoje?<small>Sorteia um de Quero ver</small></span></button>
+  <button type="button" id="sortear" title="Sortear o que ver hoje"><svg class="icone" aria-hidden="true"><use href="#l-dices"/></svg><span>O que ver hoje?<small>Sorteia um da lista</small></span></button>
   <section id="vendo" hidden><h2><svg class="icone" aria-hidden="true"><use href="#l-popcorn"/></svg>Assistindo agora</h2><ul></ul></section>
   <section id="placar"><h2><svg class="icone" aria-hidden="true"><use href="#l-paw-print"/></svg>Placar</h2><div></div><p id="combina"></p></section>
   <svg class="cena" viewBox="0 0 200 104" aria-hidden="true"><use href="#cena"/></svg>
@@ -527,7 +601,7 @@ summary svg{width:14px;transition:rotate 150ms ease}
       <div class="visao" role="group" aria-label="Visão"><button type="button" data-visao="grande" title="Grade grande" aria-label="Grade grande"><svg class="icone" aria-hidden="true"><use href="#l-grid-2x2"/></svg></button><button type="button" data-visao="compacta" title="Grade compacta" aria-label="Grade compacta"><svg class="icone" aria-hidden="true"><use href="#l-grid-3x3"/></svg></button><button type="button" data-visao="tabela" title="Tabela" aria-label="Tabela"><svg class="icone" aria-hidden="true"><use href="#l-table"/></svg></button></div>
     </div>
   </div>
-  <div class="filtros" role="group" aria-label="Filtros"><select class="campo" data-f="tipo" aria-label="Tipo"><option value="">Filmes e séries<option value="Filme">Filmes<option value="Série">Séries</select><select class="campo" data-f="genero" aria-label="Gênero"></select><select class="campo" data-f="ano" aria-label="Ano"></select><select class="campo" data-f="nota" aria-label="Nota"><option value="">Qualquer nota<option value="9">Média 9 ou mais<option value="8">Média 8 ou mais<option value="7">Média 7 ou mais<option value="sem">Sem nota</select><button type="button" class="botao fantasma p limpar" hidden><svg class="icone" aria-hidden="true"><use href="#l-x"/></svg>Limpar filtros</button></div>
+  <div class="filtros" role="group" aria-label="Filtros"><select class="campo" data-f="tipo" aria-label="Tipo"><option value="">Todos os tipos<option value="Filme">Filmes<option value="Série">Séries<option value="Anime">Animes</select><select class="campo" data-f="genero" aria-label="Gênero"></select><select class="campo" data-f="ano" aria-label="Ano"></select><select class="campo" data-f="nota" aria-label="Nota"><option value="">Qualquer nota<option value="9">Média 9 ou mais<option value="8">Média 8 ou mais<option value="7">Média 7 ou mais<option value="sem">Sem nota</select><button type="button" class="botao fantasma p limpar" hidden><svg class="icone" aria-hidden="true"><use href="#l-x"/></svg>Limpar filtros</button></div>
   <p id="erro" class="alerta" role="alert" hidden></p>
   <div id="quadro" aria-label="Lista">
     <ul id="lista"></ul>
@@ -546,7 +620,7 @@ summary svg{width:14px;transition:rotate 150ms ease}
       <div class="visao" role="group" aria-label="Visão"><button type="button" data-visao="grande" title="Grade grande" aria-label="Grade grande"><svg class="icone" aria-hidden="true"><use href="#l-grid-2x2"/></svg></button><button type="button" data-visao="compacta" title="Grade compacta" aria-label="Grade compacta"><svg class="icone" aria-hidden="true"><use href="#l-grid-3x3"/></svg></button><button type="button" data-visao="tabela" title="Tabela" aria-label="Tabela"><svg class="icone" aria-hidden="true"><use href="#l-table"/></svg></button></div>
     </div>
   </div>
-  <div class="filtros" role="group" aria-label="Filtros"><select id="tipoCat" class="campo" aria-label="Filmes ou séries"><option value="Filme">Filmes<option value="Série">Séries</select><select class="campo" data-f="genero" aria-label="Gênero"></select><select class="campo" data-f="ano" aria-label="Ano"></select><select class="campo" data-f="nota" aria-label="Nota no IMDb"><option value="">Qualquer nota<option value="8">IMDb 8 ou mais<option value="7">IMDb 7 ou mais<option value="6">IMDb 6 ou mais</select><button type="button" class="botao fantasma p limpar" hidden><svg class="icone" aria-hidden="true"><use href="#l-x"/></svg>Limpar filtros</button></div>
+  <div class="filtros" role="group" aria-label="Filtros"><select id="tipoCat" class="campo" aria-label="Tipo"><option value="Filme">Filmes<option value="Série">Séries<option value="Anime">Animes</select><select class="campo" data-f="genero" aria-label="Gênero"></select><select class="campo" data-f="ano" aria-label="Ano"></select><select class="campo" data-f="nota" aria-label="Nota no IMDb"><option value="">Qualquer nota<option value="8">IMDb 8 ou mais<option value="7">IMDb 7 ou mais<option value="6">IMDb 6 ou mais</select><button type="button" class="botao fantasma p limpar" hidden><svg class="icone" aria-hidden="true"><use href="#l-x"/></svg>Limpar filtros</button></div>
   <p class="dica" id="dicaCat" role="status"></p>
   <div id="falhaCat" class="alerta" role="alert" hidden><span></span><button type="button" class="botao contorno p"><svg class="icone" aria-hidden="true"><use href="#l-rotate-cw"/></svg>Tentar de novo</button></div>
   <div id="catalogo" aria-label="Catálogo">
@@ -556,6 +630,12 @@ summary svg{width:14px;transition:rotate 150ms ease}
   <p id="maisCat" role="status"><i class="par"></i><span></span><button type="button" class="botao contorno p" hidden><svg class="icone" aria-hidden="true"><use href="#l-rotate-cw"/></svg>Tentar de novo</button></p>
 </main>
 </div>
+<aside id="gaveta" aria-labelledby="tituloGaveta" hidden>
+  <div class="cimo"><span></span><h2 id="tituloGaveta"></h2><button type="button" class="alto" id="fecharGaveta" title="Fechar" aria-label="Fechar"><svg class="icone" aria-hidden="true"><use href="#l-x"/></svg></button></div>
+  <div class="meio"><div id="conversa" role="log" aria-label="Mensagens"></div><ul id="novidades"></ul></div>
+  <p class="alerta" role="alert" hidden></p>
+  <form id="falar"><textarea class="campo" rows="1" maxlength="2000" aria-label="Mensagem"></textarea><button class="botao padrao" title="Enviar" aria-label="Enviar"><svg class="icone" aria-hidden="true"><use href="#l-send"/></svg></button></form>
+</aside>
 <p id="aviso" role="status"></p>
 <div id="menu" popover role="menu" aria-label="Adicionar em"><button type="button" role="menuitem" data-status="Quero ver"><svg class="icone" aria-hidden="true"><use href="#l-bookmark"/></svg>Quero ver</button><button type="button" role="menuitem" data-status="Assistindo"><svg class="icone" aria-hidden="true"><use href="#l-play"/></svg>Assistindo</button><button type="button" role="menuitem" data-status="Visto"><svg class="icone" aria-hidden="true"><use href="#l-star"/></svg>Já vimos, dar notas</button></div>
 
@@ -585,7 +665,7 @@ summary svg{width:14px;transition:rotate 150ms ease}
           <p class="generos"></p>
           <p class="descricao"></p>
           <details><summary>Corrigir título ou tipo<svg class="icone" aria-hidden="true"><use href="#l-chevron-down"/></svg></summary>
-            <div class="dupla"><label class="rotulo">Título<input class="campo" name="titulo" maxlength="200"></label><label class="rotulo">Tipo<select class="campo" name="tipo"><option>Filme<option>Série</select></label></div>
+            <div class="dupla"><label class="rotulo">Título<input class="campo" name="titulo" maxlength="200"></label><label class="rotulo">Tipo<select class="campo" name="tipo"><option>Filme<option>Série<option>Anime</select></label></div>
           </details>
         </div>
       </div>
@@ -605,6 +685,21 @@ summary svg{width:14px;transition:rotate 150ms ease}
   <h2 id="certeza"></h2>
   <p id="consequencia">As notas e os comentários dos dois vão junto. Não dá para desfazer.</p>
   <div><button class="botao contorno manter">Cancelar</button><button class="botao perigo confirmado"><svg class="icone" aria-hidden="true"><use href="#l-trash-2"/></svg>Apagar</button></div>
+</dialog>
+
+<dialog id="sorteio" closedby="any" aria-labelledby="tituloSorteio">
+  <button type="button" class="fechar" aria-label="Fechar"><svg class="icone" aria-hidden="true"><use href="#l-x"/></svg></button>
+  <h2 id="tituloSorteio">O que ver hoje?</h2>
+  <p class="texto">Escolha só o que importar. O resto fica por conta da sorte.</p>
+  <div class="opcoes">
+    <label class="rotulo">De onde<select class="campo" data-f="status"><option value="Quero ver">Quero ver<option value="Assistindo">Assistindo<option value="Visto">Vistos<option value="">Lista toda</select></label>
+    <label class="rotulo">Tipo<select class="campo" data-f="tipo"><option value="">Qualquer tipo<option value="Filme">Filme<option value="Série">Série<option value="Anime">Anime</select></label>
+    <label class="rotulo">Gênero<select class="campo" data-f="genero"></select></label>
+    <label class="rotulo">Ano<select class="campo" data-f="ano"></select></label>
+  </div>
+  <div class="roleta" aria-hidden="true"><div class="fita"></div></div>
+  <p id="saiu" role="status"></p>
+  <div class="acoes"><button type="button" class="botao contorno ver" hidden>Abrir a ficha</button><button type="button" class="botao padrao girar"><svg class="icone" aria-hidden="true"><use href="#l-dices"/></svg><span></span></button></div>
 </dialog>
 
 <dialog id="conta" closedby="any" aria-labelledby="tituloConta">
@@ -649,16 +744,16 @@ summary svg{width:14px;transition:rotate 150ms ease}
   </div>
 </dialog>
 
-<dialog id="paleta" closedby="any" aria-label="Procurar filme ou série">
+<dialog id="paleta" closedby="any" aria-label="Procurar filme, série ou anime">
   <form id="novo" role="search">
-    <div class="topo"><svg class="icone" aria-hidden="true"><use href="#l-search"/></svg><input id="texto" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Que filme ou série?" role="combobox" aria-label="Procurar filme ou série" aria-describedby="estado" aria-expanded="false" aria-controls="resultados" aria-autocomplete="list"><kbd>Esc</kbd></div>
+    <div class="topo"><svg class="icone" aria-hidden="true"><use href="#l-search"/></svg><input id="texto" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Que filme ou série?" role="combobox" aria-label="Procurar filme, série ou anime" aria-describedby="estado" aria-expanded="false" aria-controls="resultados" aria-autocomplete="list"><kbd>Esc</kbd></div>
     <div id="painel" class="inicio">
       <div id="achados">
         <p id="estado" role="status" hidden></p>
         <p id="erroBusca" class="alerta" role="alert" hidden></p>
         <div id="ideias"><h3><span class="par"></span>Em alta agora</h3><ul class="minis"></ul></div>
         <ul id="resultados" role="listbox" aria-label="Resultados"></ul>
-        <div id="manual" hidden><p></p><button type="button" class="botao contorno p" data-tipo="Filme"><svg class="icone" aria-hidden="true"><use href="#l-film"/></svg>É filme</button><button type="button" class="botao contorno p" data-tipo="Série"><svg class="icone" aria-hidden="true"><use href="#l-tv"/></svg>É série</button></div>
+        <div id="manual" hidden><p></p><button type="button" class="botao contorno p" data-tipo="Filme"><svg class="icone" aria-hidden="true"><use href="#l-film"/></svg>É filme</button><button type="button" class="botao contorno p" data-tipo="Série"><svg class="icone" aria-hidden="true"><use href="#l-tv"/></svg>É série</button><button type="button" class="botao contorno p" data-tipo="Anime"><svg class="icone" aria-hidden="true"><use href="#l-sparkles"/></svg>É anime</button></div>
       </div>
       <div id="previa"></div>
     </div>
@@ -690,6 +785,56 @@ const PESSOAS = [
 ];
 let itens = [], filtro = '', editando = null, notas = {};
 
+/* Sons: feitos na hora pelo próprio navegador, sem arquivo nenhum */
+let comSom = localStorage.getItem('som') !== 'nao', audio;
+/** Uma nota curta. `ate` faz a altura escorregar. */
+function tocar(altura, {em = 0, dura = .12, vol = .05, forma = 'sine', ate = altura} = {}) {
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + em;
+  o.type = forma;
+  o.frequency.setValueAtTime(altura, t);
+  o.frequency.exponentialRampToValueAtTime(ate, t + dura);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + .006);
+  g.gain.exponentialRampToValueAtTime(.0001, t + dura);
+  o.connect(g).connect(audio.destination);
+  o.start(t);
+  o.stop(t + dura + .02);
+}
+const SONS = {
+  clique: () => tocar(520, {dura: .045, vol: .025, forma: 'triangle', ate: 380}),
+  abrir: () => tocar(300, {dura: .13, vol: .03, ate: 560}),
+  fechar: () => tocar(480, {dura: .11, vol: .025, ate: 260}),
+  certo: () => { tocar(587, {vol: .045}); tocar(880, {em: .08, dura: .2, vol: .045}); },
+  apagar: () => tocar(330, {dura: .22, vol: .045, forma: 'triangle', ate: 130}),
+  erro: () => { tocar(210, {dura: .12, vol: .05, forma: 'triangle'}); tocar(165, {em: .11, dura: .2, vol: .05, forma: 'triangle'}); },
+  regua: n => tocar(330 + n * 45, {dura: .05, vol: .03, forma: 'triangle'}),
+  tique: () => tocar(1150, {dura: .028, vol: .045, forma: 'triangle', ate: 700}),
+  premio: () => [523, 659, 784, 1047].forEach((n, k) => tocar(n, {em: k * .09, dura: k === 3 ? .6 : .16, vol: .06, forma: 'triangle'})),
+  enviar: () => tocar(420, {dura: .1, vol: .04, ate: 900}),
+  mensagem: () => { tocar(784, {vol: .06}); tocar(1175, {em: .1, dura: .28, vol: .06}); },
+  novidade: () => { tocar(659, {vol: .05}); tocar(784, {em: .09, dura: .22, vol: .05}); },
+};
+function som(nome, n) {
+  // Antes do primeiro clique o navegador segura o áudio e soltaria tudo de uma vez depois.
+  if (!comSom || !navigator.userActivation.hasBeenActive) return;
+  audio ??= new AudioContext();
+  if (audio.state === 'suspended') audio.resume();
+  SONS[nome](n);
+}
+function mostrarSom() {
+  const b = $('#botaoSom');
+  b.title = b.ariaLabel = comSom ? 'Desligar os sons' : 'Ligar os sons';
+  b.replaceChildren(icone(comSom ? 'volume-2' : 'volume-x'));
+}
+$('#botaoSom').onclick = () => {
+  comSom = !comSom;
+  localStorage.setItem('som', comSom ? 'sim' : 'nao');
+  mostrarSom();
+  som('certo');
+};
+document.addEventListener('click', e => { if (e.target.closest?.('button,select,summary')) som('clique'); }, true);
+document.addEventListener('toggle', e => { if (e.target.matches?.('dialog')) som(e.newState === 'open' ? 'abrir' : 'fechar'); }, true);
+
 function el(tag, classe, texto) {
   const e = document.createElement(tag);
   if (classe) e.className = classe;
@@ -707,7 +852,7 @@ function rosto(bicho, cara = 'olhos') {
   for (const u of ['#' + bicho, '#' + cara]) s.appendChild(document.createElementNS(NS, 'use')).setAttribute('href', u);
   return s;
 }
-function avisar(e, msg) { e.textContent = msg; e.hidden = !msg; }
+function avisar(e, msg) { e.textContent = msg; e.hidden = !msg; if (msg && e.classList.contains('alerta')) som('erro'); }
 const info = i => [i.tipo, i.ano].filter(Boolean).join(', ');
 const GENEROS = {Action: 'Ação', Adventure: 'Aventura', Animation: 'Animação', Biography: 'Biografia', Comedy: 'Comédia', Crime: 'Crime', Documentary: 'Documentário', Drama: 'Drama', Family: 'Família', Fantasy: 'Fantasia', History: 'História', Horror: 'Terror', Mystery: 'Mistério', Romance: 'Romance', 'Sci-Fi': 'Ficção científica', Sport: 'Esporte', Thriller: 'Suspense', War: 'Guerra', Western: 'Faroeste', 'Reality-TV': 'Reality', 'Talk-Show': 'Talk show', 'Game-Show': 'Game show', Music: 'Música', Musical: 'Musical', Short: 'Curta', News: 'Notícias'};
 const nomeGenero = g => GENEROS[g] ?? g;
@@ -719,7 +864,7 @@ function icone(nome, classe = '') {
   s.appendChild(document.createElementNS(NS, 'use')).setAttribute('href', '#l-' + nome);
   return s;
 }
-function porInfo(e, i) { e.replaceChildren(icone(i.tipo === 'Filme' ? 'film' : 'tv'), info(i)); return e; }
+function porInfo(e, i) { e.replaceChildren(icone({Filme: 'film', Série: 'tv', Anime: 'sparkles'}[i.tipo]), info(i)); return e; }
 
 /** Pôster, ou um dos bichos no lugar quando ele falta ou não carrega. */
 function porPoster(caixa, url, par) {
@@ -750,7 +895,7 @@ async function atualizar() {
   editando = novo;
   mostrarTexto(novo);
 }
-async function carregar() { itens = await invoke('listar'); desenhar(); marcar(); verConexao(); }
+async function carregar() { itens = await invoke('listar'); desenhar(); marcar(); verConexao(); if (gaveta === 'avisos') mostrarGaveta(); }
 
 /* Barra lateral */
 const TITULOS = {'': ['Minha lista', 'olhos'], 'Quero ver': ['Quero ver', 'olhos'], Assistindo: ['Assistindo', 'oculos'], Visto: ['Vistos', 'feliz'],
@@ -792,18 +937,9 @@ function desenharLado() {
   const dif = juntos.reduce((s, i) => s + Math.abs(i.nota_rato - i.nota_maeda), 0) / juntos.length;
   $('#combina').textContent = !juntos.length ? '' : dif ? `Diferença média entre vocês: ${num(dif)}` : 'Até aqui, deram as mesmas notas.';
 }
-let sorteado = null;
-$('#sortear').onclick = () => {
-  const l = itens.filter(i => i.status === 'Quero ver'), outros = l.filter(i => i.id !== sorteado), de = outros.length ? outros : l;
-  if (!l.length) return contar('Não tem nada em Quero ver para sortear.');
-  const i = de[Math.floor(Math.random() * de.length)];
-  sorteado = i.id;
-  abrir(i);
-};
-
 /* Filtros */
 const filtros = {minha: {}, descobrir: {}};
-const passa = (i, f, nota) => (!f.tipo || i.tipo === f.tipo) && (!f.genero || (i.generos ?? []).includes(f.genero)) && (!f.ano || i.ano === Number(f.ano))
+const passa = (i, f, nota) => (!f.tipo || i.tipo === f.tipo) && (!f.genero || (i.generos ?? []).includes(f.genero)) && (!f.ano || (f.ano[0] === 'd' ? i.ano - i.ano % 10 === Number(f.ano.slice(1)) : i.ano === Number(f.ano)))
   && (!f.nota || (f.nota === 'sem' ? nota === null : nota !== null && nota >= Number(f.nota)));
 /** Troca as opções só quando mudam e mantém a escolhida. */
 function opcoes(s, todos, pares) {
@@ -1052,7 +1188,8 @@ for (const p of PESSOAS) {
   t.name = 'comentario_' + p.id;
   t.placeholder = t.ariaLabel = 'Comentário ' + p.de;
   // "click" e Home cobrem o zero: o valor inicial já é 0 e não dispara "input".
-  r.oninput = r.onclick = () => pontuar(p.id, Number(r.value));
+  r.oninput = () => { pontuar(p.id, Number(r.value)); som('regua', Number(r.value)); };
+  r.onclick = () => pontuar(p.id, Number(r.value));
   r.onkeydown = e => { if (e.key === 'Home') pontuar(p.id, 0); };
   q('.tirar').ariaLabel = 'Tirar nota ' + p.de;
   q('.tirar').onclick = () => { pontuar(p.id, null); r.focus(); };
@@ -1092,6 +1229,9 @@ async function verConexao() {
     ?? (conta.pendentes ? 'Enviando…' : eu.nome);
   b.title = b.ariaLabel = eu && curto !== eu.nome ? `${eu.nome}: ${curto}` : curto;
   b.hidden = !conta.disponivel;
+  $('#verAvisos').hidden = $('#verChat').hidden = !eu;
+  if (!eu && gaveta) abrirGaveta('');
+  if (antes.perfil !== conta.perfil) verEventos();
   b.classList.toggle('fora', !!fora && conta.situacao !== 'conectando');
   b.replaceChildren(eu ? rosto(eu.bicho) : icone('cloud'), ...fora && conta.situacao !== 'conectando' ? [icone('cloud-off')] : [], el('span', '', curto));
   if ($('#conta').open) mostrarConta();
@@ -1196,6 +1336,7 @@ async function gravar(botao, comando, args, feito) {
     ok = true;
     $('#confirmar').close();
     $('#edicao').close();
+    som(comando === 'apagar' ? 'apagar' : 'certo');
     if (feito) contar(feito);
     avisar($('#erro'), '');
     await carregar().catch(e => avisar($('#erro'), motivo(e)));
@@ -1217,6 +1358,215 @@ $('.confirmado').onclick = e => gravar(e.target, 'apagar', {id: editando.id}, `�
 $('.cancelar').onclick = $('#edicao .fechar').onclick = () => $('#edicao').close();
 // Salva antes de sair da ficha, para não perder o que foi digitado.
 $('#edicao .semelhantes').onclick = async () => { const t = editando; if (await salvarFicha()) verParecidos(t); };
+
+/* Sorteio */
+const CARTA = 124, PARADA = 40; // largura de cada capa com o vão, e em qual a fita para
+const sorteio = $('#sorteio'), fita = $('.fita'), escolhasSorteio = [...document.querySelectorAll('#sorteio [data-f]')];
+let sorteado = null, giro = 0;
+/** Tira um ao acaso, sem repetir o último se houver outro. */
+function tirarUm(l) {
+  const outros = l.filter(i => i.id !== sorteado), de = outros.length ? outros : l;
+  return de[Math.floor(Math.random() * de.length)];
+}
+function noSorteio() {
+  const f = Object.fromEntries(escolhasSorteio.map(s => [s.dataset.f, s.value]));
+  return itens.filter(i => (!f.status || i.status === f.status) && passa(i, f, null));
+}
+function capaFita(i) {
+  const p = el('div', 'poster');
+  porPoster(p, i.poster, i.id % 2 === 1);
+  for (const img of p.querySelectorAll('img')) img.loading = 'eager'; // a fita passa rápido demais para esperar
+  return p;
+}
+const porFita = x => { fita.style.transform = `translateX(${$('.roleta').clientWidth / 2 - CARTA / 2 + 6 - x}px)`; };
+function montarFita(l, premio) {
+  fita.classList.remove('parou');
+  // Embaralha e repete, para a mesma capa não aparecer grudada nela mesma.
+  const cartas = [];
+  while (l.length && cartas.length < PARADA + 6) cartas.push(...[...l].sort(() => Math.random() - .5));
+  if (premio) cartas[PARADA] = premio;
+  fita.replaceChildren(...cartas.slice(0, PARADA + 6).map(capaFita));
+  porFita(CARTA * 3);
+}
+function prepararSorteio() {
+  giro++;
+  const l = noSorteio(), n = l.length;
+  montarFita(l);
+  $('#saiu').replaceChildren(el('span', '', !n ? 'Nada na lista combina com isso. Tente tirar um filtro.' : n === 1 ? 'Só 1 título no sorteio.' : `${n} títulos no sorteio.`));
+  $('#sorteio .ver').hidden = true;
+  $('#sorteio .girar').disabled = !n;
+  $('#sorteio .girar span').textContent = 'Sortear';
+}
+$('#sortear').onclick = () => {
+  opcoes($('#sorteio [data-f=genero]'), 'Qualquer gênero', [...new Set(itens.flatMap(i => i.generos))].map(g => [g, nomeGenero(g)]).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')));
+  const anos = [...new Set(itens.map(i => i.ano).filter(Boolean))].sort((a, b) => b - a), decadas = [...new Set(anos.map(a => a - a % 10))];
+  opcoes($('#sorteio [data-f=ano]'), 'Qualquer ano', [...decadas.map(d => ['d' + d, `Anos ${d}`]), ...anos.map(a => [String(a), a])]);
+  sorteio.showModal(); // antes de montar: a fita se mede pela janela aberta
+  prepararSorteio();
+  $('#sorteio .girar').focus();
+};
+for (const s of escolhasSorteio) s.onchange = prepararSorteio;
+$('#sorteio .girar').onclick = () => {
+  const l = noSorteio();
+  if (!l.length) return;
+  const i = tirarUm(l), meu = ++giro, b = $('#sorteio .girar'), ver = $('#sorteio .ver');
+  sorteado = i.id;
+  montarFita(l, i);
+  b.disabled = ver.hidden = true;
+  for (const s of escolhasSorteio) s.disabled = true;
+  $('#saiu').replaceChildren(el('span', '', 'Girando…'));
+  const de = CARTA * 3, ate = CARTA * PARADA, sobra = (Math.random() - .5) * CARTA * .7; // quase para na borda e assenta
+  const dura = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 5200;
+  let inicio, carta = 3, ultimo = 0;
+  const parar = () => {
+    porFita(ate);
+    fita.classList.add('parou');
+    fita.children[PARADA].classList.add('escolhido');
+    som('premio');
+    $('#saiu').replaceChildren(el('strong', '', i.titulo), el('span', '', [info(i), generosDe(i)].filter(Boolean).join(' · ')));
+    b.disabled = false;
+    b.querySelector('span').textContent = 'Sortear de novo';
+    ver.hidden = false;
+    ver.onclick = () => { sorteio.close(); const atual = itens.find(x => x.id === i.id); if (atual) abrir(atual); };
+    for (const s of escolhasSorteio) s.disabled = false;
+  };
+  const passo = agora => {
+    if (meu !== giro) return; // fechou no meio
+    inicio ??= agora;
+    const t = dura ? (agora - inicio) / dura : 2;
+    if (t >= 1.07) return parar();
+    const x = t < 1 ? de + (ate + sobra - de) * (1 - (1 - t) ** 4) : ate + sobra * (1 - (t - 1) / .07);
+    porFita(x);
+    const k = Math.round(x / CARTA);
+    if (k !== carta && agora - ultimo > 28) { som('tique'); ultimo = agora; }
+    carta = k;
+    requestAnimationFrame(passo);
+  };
+  requestAnimationFrame(passo);
+};
+$('#sorteio .fechar').onclick = () => sorteio.close();
+sorteio.onclose = () => { giro++; for (const s of escolhasSorteio) s.disabled = false; };
+
+/* Conversa e notificações */
+let eventos = [], saindo = [], gaveta = '', vistoAte = null;
+const lido = {chat: Number(localStorage.getItem('lido-chat')), avisos: Number(localStorage.getItem('lido-avisos'))};
+const ehFala = e => e.acao === 'disse', deFora = e => e.de !== conta.perfil;
+const daGaveta = {chat: () => eventos.filter(ehFala), avisos: () => eventos.filter(e => !ehFala(e) && deFora(e))};
+const outraPessoa = () => PESSOAS.find(p => p.id !== conta.perfil);
+const ondeFica = s => s === 'Visto' ? 'Vistos' : s;
+const COMO = {Filme: 'o filme', Série: 'a série', Anime: 'o anime'};
+/** Em pedaços, para o título sair em destaque sem montar HTML com texto de fora. */
+function contarNovidade(e) {
+  const o = COMO[e.tipo] ?? '';
+  if (e.acao === 'adicionou') return [`adicionou ${o} `, e.titulo, ` em ${ondeFica(e.status)}`];
+  if (e.acao === 'apagou') return [`apagou ${o} `, e.titulo, ' da lista'];
+  const fez = [];
+  if (e.status) fez.push(`moveu para ${ondeFica(e.status)}`);
+  if (e.nota !== undefined) fez.push(`deu nota ${num(e.nota)}`);
+  if (e.comentou) fez.push('comentou');
+  return [`${new Intl.ListFormat('pt-BR').format(fez)}: `, e.titulo, ''];
+}
+const hora = q => new Date(q).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
+function dia(q) {
+  const d = new Date(q), dias = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(q).setHours(0, 0, 0, 0)) / 864e5);
+  return dias <= 0 ? 'Hoje' : dias === 1 ? 'Ontem' : d.toLocaleDateString('pt-BR', {day: 'numeric', month: 'long', ...d.getFullYear() !== new Date().getFullYear() && {year: 'numeric'}});
+}
+function quieto(texto) {
+  const d = el('div', 'quieto');
+  d.append(rosto(outraPessoa().bicho, 'sono'), el('p', '', texto));
+  return d;
+}
+/** O Rust chama quando chega algo, quando uma mensagem sai e ao entrar num perfil. */
+async function verEventos() {
+  let r;
+  try { r = await invoke('eventos'); } catch { return; }
+  eventos = r.eventos ?? [];
+  saindo = r.saindo;
+  const novos = vistoAte === null ? [] : eventos.filter(e => e.id > vistoAte && deFora(e));
+  // Sem histórico ainda: o que vier a seguir é ele, não novidade.
+  vistoAte = r.eventos ? Math.max(vistoAte ?? 0, eventos.at(-1)?.id ?? 0) : vistoAte;
+  mostrarGaveta();
+  const falas = novos.filter(ehFala), quem = conta.perfil && outraPessoa().nome;
+  if (!novos.length || !quem) return;
+  som(falas.length ? 'mensagem' : 'novidade');
+  const naTela = novos.filter(e => gaveta !== (ehFala(e) ? 'chat' : 'avisos')), e = naTela.at(-1);
+  if (e) contar(naTela.length > 1 ? `${naTela.length} novidades de ${quem}.` : ehFala(e) ? `${quem}: ${e.texto.slice(0, 140)}` : `${quem} ${contarNovidade(e).join('')}`);
+}
+function abrirGaveta(qual) {
+  gaveta = gaveta === qual ? '' : qual;
+  $('#gaveta').hidden = !gaveta;
+  document.body.classList.toggle('gaveta', !!gaveta);
+  novasAte = lido[gaveta];
+  mostrarGaveta(true);
+  if (gaveta === 'chat') $('#falar textarea').focus();
+}
+let novasAte = 0; // o que era novo ao abrir continua marcado até fechar
+function mostrarGaveta(abriu) {
+  for (const [qual, botao] of [['chat', '#verChat'], ['avisos', '#verAvisos']]) {
+    const l = daGaveta[qual](), b = $(botao), bolha = b.querySelector('.bolha');
+    // Com a janela em segundo plano ninguém leu ainda.
+    if (gaveta === qual && document.hasFocus() && l.length) localStorage.setItem('lido-' + qual, lido[qual] = Math.max(lido[qual], l.at(-1).id));
+    const n = l.filter(e => e.id > lido[qual] && deFora(e)).length, nome = qual === 'chat' ? 'Conversa' : 'Notificações';
+    bolha.hidden = !n;
+    bolha.textContent = n > 99 ? '99+' : n;
+    b.setAttribute('aria-expanded', gaveta === qual);
+    b.ariaLabel = n ? `${nome}, ${n} por ler` : nome;
+  }
+  if (!gaveta || !conta.perfil) return;
+  const chat = gaveta === 'chat', meio = $('#gaveta .meio'), nofim = abriu || meio.scrollHeight - meio.scrollTop - meio.clientHeight < 60;
+  $('#conversa').hidden = $('#falar').hidden = !chat;
+  $('#novidades').hidden = chat;
+  $('#tituloGaveta').textContent = chat ? outraPessoa().nome : 'Notificações';
+  $('#gaveta .cimo span').replaceChildren(chat ? rosto(outraPessoa().bicho, 'feliz') : icone('bell'));
+  $('#falar textarea').placeholder = `Mensagem para ${outraPessoa().nome}`;
+  if (chat) {
+    let ontem = '';
+    const l = [];
+    for (const e of [...daGaveta.chat(), ...saindo]) {
+      const meu = !e.id || !deFora(e), d = dia(e.quando ?? Date.now()), b = el('p', `balaozinho${meu ? ' meu' : ''}${e.id ? '' : ' saindo'}`, e.texto);
+      if (d !== ontem) l.push(el('span', 'dia', ontem = d));
+      b.append(el('small', '', e.id ? hora(e.quando) : 'enviando…'));
+      l.push(b);
+    }
+    $('#conversa').replaceChildren(...l.length ? l : [quieto(`Diga oi para ${outraPessoa().nome}.`)]);
+  } else {
+    const l = daGaveta.avisos().reverse().map(e => {
+      const li = el('li'), b = el('button', e.id > novasAte ? 'nova' : ''), i = itens.find(i => i.id === e.item), t = el('div'), p = el('p'), [antes, titulo, depois] = contarNovidade(e);
+      let capa = el('div', 'quemfoi');
+      if (i) porPoster(capa = el('div', 'poster'), i.poster, i.id % 2 === 1); else capa.append(rosto(outraPessoa().bicho));
+      p.append(`${outraPessoa().nome} ${antes}`, el('strong', '', titulo), depois);
+      const d = dia(e.quando);
+      t.append(p, el('small', '', d === 'Hoje' ? hora(e.quando) : `${d}, ${hora(e.quando)}`));
+      b.type = 'button';
+      b.disabled = !i;
+      b.onclick = () => abrir(itens.find(x => x.id === e.item) ?? i);
+      b.append(capa, t);
+      li.append(b);
+      return li;
+    });
+    $('#novidades').replaceChildren(...l.length ? l : [quieto(`Quando ${outraPessoa().nome} mexer na lista, aparece aqui.`)]);
+  }
+  if (abriu && !chat) meio.scrollTop = 0; else if (chat && nofim) meio.scrollTop = meio.scrollHeight;
+}
+$('#verChat').onclick = () => abrirGaveta('chat');
+$('#verAvisos').onclick = () => abrirGaveta('avisos');
+$('#fecharGaveta').onclick = () => abrirGaveta('');
+addEventListener('focus', () => mostrarGaveta());
+$('#gaveta').onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); const b = gaveta === 'chat' ? $('#verChat') : $('#verAvisos'); abrirGaveta(''); b.focus(); } };
+$('#falar textarea').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#falar').requestSubmit(); } };
+$('#falar').onsubmit = async e => {
+  e.preventDefault();
+  const c = $('#falar textarea'), texto = c.value.trim(), erro = $('#gaveta .alerta');
+  if (!texto) return;
+  c.value = ''; // limpa já: dois Enter seguidos não mandam duas vezes
+  try {
+    await invoke('dizer', {texto});
+    avisar(erro, '');
+    som('enviar');
+    await verEventos();
+    $('#gaveta .meio').scrollTop = $('#gaveta .meio').scrollHeight;
+  } catch (x) { c.value = texto; avisar(erro, motivo(x)); }
+};
 
 /* Procurar e adicionar */
 const texto = $('#texto'), painel = $('#painel'), paleta = $('#paleta');
@@ -1420,7 +1770,7 @@ menu.onkeydown = e => {
   l.at((l.indexOf(document.activeElement) + passo) % l.length).focus();
 };
 document.addEventListener('scroll', () => { if (menu.matches(':popover-open')) menu.hidePopover(); }, true);
-const entrou = i => contar(`“${i.titulo}” entrou em ${i.status === 'Visto' ? 'Vistos' : i.status}.`);
+const entrou = i => { som('certo'); contar(`“${i.titulo}” entrou em ${i.status === 'Visto' ? 'Vistos' : i.status}.`); };
 /** Abre a ficha de quem acabou de entrar, já nas notas. */
 function darNotas(id) {
   const i = itens.find(i => i.id === id);
@@ -1471,7 +1821,7 @@ async function mostrarCatalogo() {
   const meu = ++pedidoCat, parecidos = aba === 'parecidos', lista = $('#catalogo ul');
   marcarNav();
   const tipo = parecidos && base ? base.tipo : $('#tipoCat').value, este = new Date().getFullYear();
-  opcoes($('#descobrir [data-f=genero]'), 'Todos os gêneros', Object.keys(GENEROS).slice(0, tipo === 'Série' ? 22 : 19).map(g => [g, GENEROS[g]]).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')));
+  opcoes($('#descobrir [data-f=genero]'), 'Todos os gêneros', Object.keys(GENEROS).slice(0, tipo === 'Filme' ? 19 : 22).map(g => [g, GENEROS[g]]).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')));
   opcoes($('#descobrir [data-f=ano]'), 'Qualquer ano', Array.from({length: este - 1919}, (_, k) => [String(este - k), este - k]));
   const comFiltro = marcarFiltros('descobrir');
   if (parecidos) montarBase();
@@ -1664,7 +2014,7 @@ async function miniCatalogo(d, t) {
 async function buscarDetalhes(r) {
   try {
     const x = await invoke('detalhes', {id: r.imdb_id, tipo: r.tipo});
-    if (x) { r.descricao = x.descricao; r.nota = x.nota; r.generos = x.generos; }
+    if (x) { r.descricao = x.descricao; r.nota = x.nota; r.generos = x.generos; r.tipo = x.tipo; }
     return 'Sem sinopse por enquanto.';
   } catch (e) { return motivo(e); }
 }
@@ -1675,6 +2025,7 @@ async function completar(r) {
   if (detalhado !== r) return;
   avisar(d, r.descricao || recado);
   avisar($('#detalhe .generos'), generosDe(r));
+  porInfo($('#detalhe .info span'), r);
   mostrarNota(r);
 }
 function mostrarNota(r) {
@@ -1708,6 +2059,7 @@ $('#detalhe .semelhantes').onclick = async () => {
   if (!$('#edicao').open || await salvarFicha()) verParecidos(detalhado);
 };
 
+mostrarSom();
 carregar().then(verConexao).then(() => { if (conta.disponivel && !conta.perfil && !$('dialog[open]')) abrirConta(); }).catch(e => avisar($('#erro'), motivo(e)));
 </script>
 </body>

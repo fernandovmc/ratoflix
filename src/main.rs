@@ -25,6 +25,8 @@ pub enum Tipo {
     Filme,
     #[serde(rename = "Série")]
     Serie,
+    /// Animação japonesa, seja filme ou série.
+    Anime,
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Debug)]
@@ -102,6 +104,9 @@ struct Dados {
     perfil: Option<Perfil>,
     #[serde(default)]
     fila: Vec<Mudanca>,
+    /// Os títulos de antes do tipo Anime já foram conferidos.
+    #[serde(default)]
+    animes_vistos: bool,
 }
 
 /// O que vai para o servidor. Pôster e tradução pendente são de cada PC.
@@ -412,7 +417,7 @@ impl Lista {
                         sairam.push(d.itens.remove(k));
                     }
                 }
-                Mudanca::Criar { .. } | Mudanca::Importar { .. } => {}
+                Mudanca::Criar { .. } | Mudanca::Importar { .. } | Mudanca::Dizer { .. } => {}
             }
         }
         d.versao = aviso.versao;
@@ -448,6 +453,18 @@ impl Lista {
         self.gravar(d)?;
         self.apelidos.extend(troca);
         Ok(())
+    }
+
+    /// A conversa passa pela mesma fila: sem internet, a mensagem espera e vai depois.
+    fn dizer(&mut self, texto: &str) -> Result<(), String> {
+        let perfil = self.d.perfil.ok_or("Entre com o seu código para conversar.")?;
+        let texto = texto.trim();
+        if texto.is_empty() || texto.chars().count() > 2000 {
+            return Err("A mensagem pode ter até 2000 letras.".into());
+        }
+        let agora = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos());
+        let mudanca = Mudanca::Dizer { uid: format!("{perfil:?}-{agora}"), texto: texto.into() };
+        self.trocar(self.d.itens.clone(), vec![mudanca])
     }
 
     fn descartar(&mut self, ouvir_tudo: bool) -> Result<(), String> {
@@ -544,6 +561,13 @@ fn apagar(estado: Estado, sinc: State<Sinc>, id: u64) -> Result<(), String> {
 }
 
 #[tauri::command(async)]
+fn dizer(estado: Estado, sinc: State<Sinc>, texto: String) -> Result<(), String> {
+    usar(&estado, |l| l.dizer(&texto))?;
+    sinc.tem_o_que_enviar();
+    Ok(())
+}
+
+#[tauri::command(async)]
 fn buscar(texto: String) -> Result<Vec<Resultado>, String> {
     imdb::buscar(&texto)
 }
@@ -577,6 +601,7 @@ fn adicionar(estado: Estado, sinc: State<Sinc>, resultado: Resultado, status: St
         let portugues = imdb::portugues(&id);
         (foto.join().ok().flatten(), detalhes.join().ok().and_then(Result::ok).flatten(), portugues)
     });
+    let tipo = detalhes.as_ref().map_or(resultado.tipo, |d| d.tipo); // a busca não sabe o que é anime
     let (ingles, generos) = detalhes.map(|d| (d.descricao, d.generos)).unwrap_or_default();
     let traduzir = portugues.is_err().then(|| resultado.titulo.clone());
     let (titulo, descricao) = portugues.unwrap_or_default();
@@ -588,7 +613,7 @@ fn adicionar(estado: Estado, sinc: State<Sinc>, resultado: Resultado, status: St
         l.criar(Item {
             id: 0,
             titulo: titulo.unwrap_or(resultado.titulo),
-            tipo: resultado.tipo,
+            tipo,
             status,
             nota_rato: None,
             nota_maeda: None,
@@ -616,6 +641,7 @@ fn completar_generos(app: tauri::AppHandle) {
     let estado: Estado = app.state();
     let mut tentados = HashSet::new();
     vigiar(&estado);
+    achar_animes(&app, &estado);
     loop {
         let falta = usar(&estado, |l| {
             Ok(l.d.itens.iter().find(|i| i.generos.is_empty() && i.imdb_id.is_some() && !tentados.contains(&i.id)).cloned())
@@ -628,8 +654,8 @@ fn completar_generos(app: tauri::AppHandle) {
         match catalogo::detalhes(&imdb, tipo) {
             Ok(d) => {
                 tentados.insert(id);
-                let generos = d.map(|d| d.generos).unwrap_or_default();
-                if !generos.is_empty() && usar(&estado, |l| l.mexer(id, |i| i.generos = generos)).is_ok() {
+                let Some(d) = d.filter(|d| !d.generos.is_empty()) else { continue };
+                if usar(&estado, |l| l.mexer(id, |i| (i.generos, i.tipo) = (d.generos, d.tipo))).is_ok() {
                     app.state::<Sinc>().tem_o_que_enviar();
                     if let Some(j) = app.get_webview_window("main") {
                         let _ = j.eval("atualizar()");
@@ -638,6 +664,33 @@ fn completar_generos(app: tauri::AppHandle) {
             }
             Err(_) => std::thread::sleep(Duration::from_secs(30)),
         }
+    }
+}
+
+/// Passa para Anime o que entrou como filme ou série antes de esse tipo existir. Só uma vez, para
+/// respeitar quem corrigir à mão depois, e só no PC do rato, para os dois não disputarem.
+fn achar_animes(app: &tauri::AppHandle, estado: &Estado) {
+    let conferir = usar(estado, |l| {
+        let precisa = !l.d.animes_vistos && l.d.perfil != Some(Perfil::Maeda);
+        let animacao = |i: &&Item| i.tipo != Tipo::Anime && i.generos.iter().any(|g| g == "Animation");
+        Ok(precisa.then(|| l.d.itens.iter().filter(animacao).filter_map(|i| Some((i.id, i.tipo, i.imdb_id.clone()?))).collect::<Vec<_>>()))
+    });
+    let Ok(Some(lista)) = conferir else { return };
+    let mut falhou = false;
+    for (id, tipo, imdb) in lista {
+        thread::sleep(Duration::from_millis(300));
+        match catalogo::detalhes(&imdb, tipo) {
+            Ok(Some(d)) if d.tipo == Tipo::Anime => falhou |= usar(estado, |l| l.mexer(id, |i| i.tipo = Tipo::Anime)).is_err(),
+            Ok(_) => {}
+            Err(_) => falhou = true, // sem internet: na próxima abertura tenta de novo
+        }
+    }
+    if !falhou {
+        let _ = usar(estado, |l| l.gravar(Dados { animes_vistos: true, ..l.d.clone() }));
+    }
+    app.state::<Sinc>().tem_o_que_enviar();
+    if let Some(j) = app.get_webview_window("main") {
+        let _ = j.eval("atualizar()");
     }
 }
 
@@ -743,7 +796,7 @@ fn main() {
                 .body(foto.unwrap_or_default())
                 .expect("resposta fixa")
         })
-        .invoke_handler(tauri::generate_handler![listar, salvar, apagar, buscar, adicionar, catalogo, detalhes, parecidos, sinc::conexao, sinc::conectar, sinc::desconectar, novidade, atualizar])
+        .invoke_handler(tauri::generate_handler![listar, salvar, apagar, buscar, adicionar, catalogo, detalhes, parecidos, dizer, sinc::eventos, sinc::conexao, sinc::conectar, sinc::desconectar, novidade, atualizar])
         .setup(|app| {
             sinc::iniciar(app.handle());
             let (a, b, c) = (app.handle().clone(), app.handle().clone(), app.handle().clone());
